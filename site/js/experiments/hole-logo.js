@@ -330,11 +330,12 @@ const beyond=$('#beyond')?mountBeyond($('#beyond'),{onOut:()=>{holdStill(false);
 if(DOOR)mountDoorVideo(aboveEl,{reduced,onEnter:done=>beyond.enter(done)});
 // Down the hole: once the disc has clicked in, a click on it takes the camera into it until it
 // is all the window, black, and we are in the rooms. Leaving them comes back out of the disc.
+// A round button lies over the disc once it has clicked in: iOS Safari sends no click for a tap
+// on plain text or a section, so a listener on the window alone never heard a tap there.
+let discHit=null,falling=false;
 if(beyond){
-  const onDisc=e=>!teamOpen&&!lookOff&&sy()/range()>=B&&Math.hypot(e.clientX-hx,e.clientY-hy)<R&&!e.target.closest('a,button,.opaque-rabbit,.team-menu,.beyond');
-  let falling=false;
-  addEventListener('pointermove',e=>{document.documentElement.classList.toggle('over-disc',!falling&&onDisc(e))},{passive:true});
-  addEventListener('click',async e=>{if(falling||!onDisc(e))return;e.preventDefault();falling=true;document.documentElement.classList.remove('over-disc');holdStill(true);
+  discHit=document.createElement('button');discHit.className='disc-hit';discHit.type='button';discHit.setAttribute('aria-label','Down the rabbit hole');document.body.append(discHit);
+  discHit.addEventListener('click',async e=>{if(falling||teamOpen)return;e.preventDefault();falling=true;discHit.classList.remove('on');holdStill(true);
     await run(0,1,reduced?0:1100,k=>{const sc=Math.pow(42,k*k*k);setCam(sc,(1-sc)*hx,(1-sc)*hy)});
     beyond.enter(()=>{holdStill(false);falling=false},'You went down<br>the rabbit hole.')});
 }
@@ -345,6 +346,8 @@ function frame(now){
   if(DOOR){const off=Math.max(0,TOP()-scrollY);if(off!==lookOff){lookOff=off;placeCanvases();
       aboveEl.classList.toggle('shown',off>0);aboveEl.classList.toggle('drawable',off>=TOP()-2);body.classList.toggle('looking-up',off>0)}}
   const p=clamp(sy()/range()),past=p>=B;
+  if(discHit){const on=past&&!lookOff&&!teamOpen&&!falling;if(on!==discHit.classList.contains('on'))discHit.classList.toggle('on',on);
+    const st=`${hx-R}px,${hy-R}px,${2*R}px`;if(discHit.dataset.at!==st){discHit.dataset.at=st;Object.assign(discHit.style,{left:hx-R+'px',top:hy-R+'px',width:2*R+'px',height:2*R+'px'})}}
   if(past&&!wasPast&&!reduced)clickAt=now;wasPast=past;
   body.classList.toggle('past-logo',p>.02);
   if(past&&!reduced){
