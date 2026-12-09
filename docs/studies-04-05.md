@@ -378,3 +378,20 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
   the rabbit; on the way each point swings round to it; what is in fades, and the seam opposite
   the rabbit (where the page parts to go round both ways) is not drawn. *Over*: the rabbit and its
   white are over everything, as in the other versions.
+
+### 07.3e — over, with a door above (`/hole-logo-door.html`)
+
+07.3a with a screen above the first (body class `door`): the page opens a screen down; scrolling
+up from the start the page and the hole go down and the screen above comes into view (the fixed
+layers are moved by how far we are above the first screen). On it the rabbit's tail as in 04.15
+(`js/experiments/door-video.js`): it plays under the pointer and back when the pointer leaves;
+a copy that has just been asked to jump is not drawn until it has got there, the last frame stays
+meanwhile (the tail used to jump or vanish for a moment). Rubbed out, it uncovers a door: Elisey's
+video (`assets/video/door-opening.mp4`, and a WebM copy), drawn on white so its near-white ground
+leaves no square, and moved so the door, which is right of the middle of its frame (426 of 768 px),
+stands in the middle of the window. With more than half of it uncovered, a click plays the video
+(the door opens) and we fly into the black doorway. Behind it the rooms of 04.11–04.15
+(`js/experiments/beyond-rooms.js`, styles in `hole-door.css`) in the new copy; past the last, a white
+point becomes the window and we are back on the first screen. Pulling back at the first room, Esc
+or "back through the door" leave by the door. On a phone the header drops "Say hello" so the name
+stays on one line (all 07.3 versions).

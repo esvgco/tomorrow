@@ -1,5 +1,7 @@
 import {clamp,ease,reduced} from './shared.js';
 import {MARK_SVG} from '../mark.js';
+import {mountDoorVideo} from './door-video.js';
+import {mountBeyond} from './beyond-rooms.js';
 // 07.3, the hole, starting from the full logo (after the client's notes on 07).
 //
 // It opens on the client's logo as it is: the rabbit over its hole. Scrolling (or a tap on
@@ -25,6 +27,12 @@ const $=s=>document.querySelector(s),body=document.body;
 //   around (hole-logo-around.html)  they are bent round it, as light round a heavy mass, and
 //                                   go on up past it (contentHole, the lens).
 const FLOW=body.dataset.flow||'into',CLASSIC=body.classList.contains('classic');
+// 07.3e (body.door): above the first screen is another, the rabbit's tail (door-video.js). The
+// page opens a screen down, on the first; scrolling up from there the page goes down and the
+// screen above comes into view. TOP: how tall that screen is; sy(): the scroll below it.
+const DOOR=body.classList.contains('door'),aboveEl=DOOR?$('#above'):null;
+const TOP=()=>aboveEl?aboveEl.offsetHeight:0,sy=()=>Math.max(0,scrollY-TOP());
+let lookOff=0;
 // The hole as it is now, for the lens: where its middle is, and how far it has opened.
 let holeCy=0,holeOpen=0;
 const sentence=$('#hole-sentence'),spin=$('#hole-spin'),rabbitHost=$('#hole-rabbit'),disc=$('#morph-disc'),logoHole=$('#logo-hole');
@@ -74,7 +82,7 @@ function hole(p,now){
   const W0=hb.width*sc,H0=hb.height*sc,w=W0+(2*R-W0)*f2,h=H0+(2*R-H0)*f2,cy=yLogo+(hy-yLogo)*f2;
   // The click: the disc gives a small pulse as it closes (the rabbit does not move).
   // The whole logo, larger and lower at first, settling into place over the first stage.
-  const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;stage.style.transform=t;top.style.transform=t;
+  const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;const tt=lookOff?`translateY(${lookOff}px) ${t}`:t;stage.style.transform=tt;top.style.transform=tt;
   const k=clamp((now-clickAt)/320),tick=k<1?Math.sin(Math.PI*k)*(1-k):0;
   const s=1+.035*tick;
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
@@ -87,7 +95,7 @@ function hole(p,now){
 // and stops a little outside the disc.
 // Where the line is: it scrolls with the page from 78vh, without stopping; the hole opens
 // while it comes.
-function textCentre(){return ih*.78-scrollY}
+function textCentre(){return ih*.78-sy()+lookOff}
 const range=()=>ih*RANGE;
 
 // ---------- The line, drawn into the hole as into a black hole ----------
@@ -256,7 +264,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
 {const date=$('#hd-date'),clock=$('#hd-clock');const tick=()=>{const d=new Date();if(date)date.textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   if(clock)clock.textContent=d.toLocaleTimeString('en-GB',{hour12:false})};tick();setInterval(tick,1000)}
 // The header's links to the screens scroll there smoothly.
-for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-link)'))a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:a.getAttribute('href')==='#beginning'?0:t.offsetTop,behavior:reduced?'instant':'smooth'})});
+for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-link)'))a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:a.getAttribute('href')==='#beginning'?TOP():t.offsetTop,behavior:reduced?'instant':'smooth'})});
 
 // ---------- Our Team ----------
 const team=$('#team');
@@ -269,8 +277,8 @@ addEventListener('popstate',()=>{if(location.hash==='#team')openTeam(false);else
 if(location.hash==='#team')openTeam(false);
 
 // A tap on the rabbit takes the logo through to the disc.
-$('#hole-top').addEventListener('click',e=>{if(!e.target.closest('.opaque-rabbit'))return;const p=scrollY/range();
-  scrollTo({top:p<B?range()*B+2:document.querySelector('#about').offsetTop,behavior:reduced?'instant':'smooth'})});
+$('#hole-top').addEventListener('click',e=>{if(!e.target.closest('.opaque-rabbit'))return;const p=sy()/range();
+  scrollTo({top:p<B?TOP()+range()*B+2:document.querySelector('#about').offsetTop,behavior:reduced?'instant':'smooth'})});
 
 let text=null,content=null;
 await Promise.race([Promise.all([document.fonts.load(`300 34px "TC Pressura Mono"`),document.fonts.load(`400 16px "ABC Areal Mono"`)]),new Promise(r=>setTimeout(r,2500))]);
@@ -280,10 +288,20 @@ if(!reduced){text=FLOW==='around'?null:holeText();if(text){body.classList.add('j
   if(FLOW==='around')body.classList.add('js-text');
   content=FLOW==='over'?null:contentHole();if(content){body.classList.add('gl-content');content.layout()}}
 addEventListener('resize',()=>{layout();content?.layout()});
+const glCanvases=[$('#hole-gl'),$('#content-gl')].filter(Boolean);
+if(DOOR){
+  // Open on the first screen, the screen above out of sight.
+  if('scrollRestoration' in history)history.scrollRestoration='manual';scrollTo(0,TOP());
+  const beyond=mountBeyond($('#beyond'),{onOut:()=>{scrollTo(0,TOP())}});
+  mountDoorVideo(aboveEl,{reduced,onEnter:done=>beyond.enter(done)});
+}
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const dy=scrollY-lastY;lastY=scrollY;vel+=((dt?dy/dt:0)-vel)*(1-Math.exp(-dt*8));
-  const p=clamp(scrollY/range()),past=p>=B;
+  // Looking up: the fixed layers go down with the page.
+  if(DOOR){const off=Math.max(0,TOP()-scrollY);if(off!==lookOff){lookOff=off;for(const c of glCanvases)c.style.transform=off?`translateY(${off}px)`:'';
+      aboveEl.classList.toggle('shown',off>0);aboveEl.classList.toggle('drawable',off>=TOP()-2);body.classList.toggle('looking-up',off>0)}}
+  const p=clamp(sy()/range()),past=p>=B;
   if(past&&!wasPast&&!reduced)clickAt=now;wasPast=past;
   body.classList.toggle('past-logo',p>.02);
   if(past&&!reduced){

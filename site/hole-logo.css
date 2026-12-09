@@ -108,3 +108,8 @@
   .hole-logo .hole-header .header-links{gap:12px;font-size:11px}
   .hole-logo .hole-header .header-links .optional{display:none}
 }
+/* A phone: the name on one line needs the room; Say hello goes (the address is on the last screen). */
+@media(max-width:650px){
+  .hole-logo .hole-header{font-size:11px;justify-content:space-between}
+  .hole-logo .hole-header .header-links a[href^="mailto"]{display:none}
+}
