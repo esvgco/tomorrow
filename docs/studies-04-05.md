@@ -410,3 +410,13 @@ stays on one line (all 07.3 versions).
   and the canvases that draw it) lie above the disc and the rabbit, inverted and laid on by
   difference: black on the paper and on the rabbit's white, white on the disc, greys unchanged.
   The page's text lets taps through to the rabbit and the disc; only its links take them.
+
+### 07.3f — broken up (`/hole-logo-shatter.html`)
+
+07.3b with the screens broken up on their way in (`contentShatter` in hole-logo.js). Each screen is
+still drawn once into a texture; every word is a quad taking its own part of it, and in the
+paragraphs one word in three (and any word broken over two lines) is a quad per letter. In the
+vertex shader each piece sets off at its own moment (a random offset on when it rises past the
+line), shrinks, turns its own way, is drawn out along its way in, and goes in at the point under
+the rabbit's head. Headings marked `data-around` (About Us, Not everything fits a category, the
+ending) are drawn apart and bent round the hole by the lens of 07.3c instead, and go on up.

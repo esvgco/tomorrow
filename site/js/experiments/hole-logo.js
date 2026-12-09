@@ -25,7 +25,9 @@ const $=s=>document.querySelector(s),body=document.body;
 //   over   (hole-logo-over.html)    they scroll up over it, as a page does, and under the rabbit;
 //   into   (hole-logo.html)         they are drawn into it, swirling (contentHole);
 //   around (hole-logo-around.html)  they are bent round it, as light round a heavy mass, and
-//                                   go on up past it (contentHole, the lens).
+//                                   go on up past it (contentHole, the lens);
+//   shatter (hole-logo-shatter.html) drawn in broken up into words and letters, some headings
+//                                   bent round it instead (contentShatter).
 const FLOW=body.dataset.flow||'into',CLASSIC=body.classList.contains('classic');
 // 07.3e (body.door): above the first screen is another, the rabbit's tail (door-video.js). The
 // page opens a screen down, on the first; scrolling up from there the page goes down and the
@@ -268,6 +270,98 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
 // The header's links to the screens scroll there smoothly.
 for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-link)'))a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:a.getAttribute('href')==='#beginning'?TOP():t.offsetTop,behavior:reduced?'instant':'smooth'})});
 
+// ---------- The content, broken up on its way into the hole (07.3f) ----------
+// As in contentHole, but the text does not go in as one sheet. Every word is a piece of its
+// own, and in the paragraphs about one word in three comes apart into its letters; each piece
+// sets off on its own moment, turns, is drawn out toward the hole and goes in at the point under
+// the rabbit's head. Headings marked data-around do not go in at all: they are bent round the
+// hole by the lens of 07.3c and go on up.
+// A piece is a quad that takes its own part of the screen's picture: the screen is still drawn
+// once; only where each part of it is changes, worked out in the vertex shader.
+function contentShatter(){
+  const canvas=$('#content-gl'),gl=canvas.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});
+  if(!gl)return null;
+  const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o};
+  const link=(v,f)=>{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,v));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(pr);return gl.getProgramParameter(pr,gl.LINK_STATUS)?pr:null};
+  const pieces=link(`attribute vec2 corner;attribute vec4 rect;attribute vec2 rnd;uniform vec2 res,c,org,size;uniform float R,line,reach,phi;varying vec2 uv;varying float fade;
+void main(){
+  vec2 P=org+rect.xy+rect.zw*.5,v=P-c;float r=max(length(v),1.),th=atan(v.y,v.x);
+  // When this piece goes: as it rises past the line, sooner near the hole, each at its own moment.
+  float k=clamp((line-P.y)/reach+.22*R/r-.1+(rnd.x-.5)*.45,0.,1.);k=k*k*(3.-2.*k);
+  float dth=mod(phi-th+3.14159265,6.2831853)-3.14159265;
+  float rr=mix(r,R*.8,k),tt=th+dth*pow(k,1.3);vec2 u=vec2(cos(tt),sin(tt)),Q=c+rr*u;
+  // It shrinks, turns its own way, and is drawn out along the way in.
+  float s=1.-.65*k,rot=(rnd.y-.5)*7.*k*k+dth*.5*k;
+  vec2 o=(corner-.5)*rect.zw*s;o=vec2(o.x*cos(rot)-o.y*sin(rot),o.x*sin(rot)+o.y*cos(rot));o+=u*dot(o,u)*1.8*k;
+  vec2 S=Q+o;uv=(rect.xy+corner*rect.zw)/size;fade=1.-smoothstep(.7,.96,k);
+  gl_Position=vec4(S.x/res.x*2.-1.,1.-S.y/res.y*2.,0.,1.);
+}`,`precision highp float;uniform sampler2D tex;uniform vec2 res,c;uniform float R,dpr;varying vec2 uv;varying float fade;
+void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);gl_FragColor=texture2D(tex,uv)*fade*smoothstep(R,R*1.1,length(s-c));}`);
+  const lens=link(`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`,`precision highp float;uniform sampler2D tex;uniform vec2 res,c,org,size;uniform float E,dpr;
+vec4 at(vec2 s){vec2 d=s-c;float r1=max(length(d),.001),r=r1-pow(E,2.1)/pow(r1,1.1);if(r<0.)return vec4(0.);
+  vec2 uv=(c+d/r1*r-org)/size;return texture2D(tex,uv)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);}
+void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/dpr*2.;
+  gl_FragColor=(at(s+vec2(-o,-o))+at(s+vec2(o,-o))+at(s+vec2(-o,o))+at(s+vec2(o,o)))*.25;}`);
+  if(!pieces||!lens)return null;
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const tri=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const UP=n=>gl.getUniformLocation(pieces,n),UL=n=>gl.getUniformLocation(lens,n),A={corner:gl.getAttribLocation(pieces,'corner'),rect:gl.getAttribLocation(pieces,'rect'),rnd:gl.getAttribLocation(pieces,'rnd')},LP=gl.getAttribLocation(lens,'p');
+  const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+  const screens=[...document.querySelectorAll('main .copy-screen')].map(el=>({el,tex:gl.createTexture(),atex:gl.createTexture(),buf:gl.createBuffer(),ibuf:gl.createBuffer(),count:0,around:false}));
+  const range=document.createRange(),pen=document.createElement('canvas'),g=pen.getContext('2d'),pen2=document.createElement('canvas'),g2=pen2.getContext('2d');
+  let dpr=1,serial=0;
+  const upload=(tex,c)=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+    for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v)};
+  function paint(S){
+    const box=S.el.getBoundingClientRect(),w=Math.ceil(box.width),h=Math.ceil(box.height),q=Math.min(2,dpr);
+    for(const [c,x] of [[pen,g],[pen2,g2]]){c.width=Math.ceil(w*q);c.height=Math.ceil(h*q);x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,w,h)}
+    const list=[];S.around=false;
+    const walker=document.createTreeWalker(S.el,NodeFilter.SHOW_TEXT);let n;
+    while((n=walker.nextNode())){if(!n.data.trim())continue;const par=n.parentElement,cs=getComputedStyle(par),size=parseFloat(cs.fontSize),around=!!par.closest('[data-around]');
+      const x=around?g2:g;if(around)S.around=true;
+      x.font=`${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;if('letterSpacing' in x)x.letterSpacing='0px';x.fillStyle=cs.color;
+      const m=x.measureText('x'),asc=m.fontBoundingBoxAscent??size*.8,desc=m.fontBoundingBoxDescent??size*.2,re=/\S+/g,body=!!par.closest('p,li')&&!par.closest('h2,h3'),pad=size*.18;let wd;
+      while((wd=re.exec(n.data))){const rs=[];
+        for(let i=0;i<wd[0].length;i++){range.setStart(n,wd.index+i);range.setEnd(n,wd.index+i+1);const r=range.getClientRects()[0];if(!r)continue;
+          const lx=r.left-box.left,ly=r.top-box.top;x.fillText(wd[0][i],lx,ly+r.height*asc/(asc+desc));rs.push([lx,ly,r.width,r.height])}
+        if(around||!rs.length)continue;
+        // A word, or (one in three in the paragraphs, and any word broken over two lines) its letters.
+        const id=serial++,oneLine=rs.every(r=>Math.abs(r[1]-rs[0][1])<1),letters=!oneLine||(body&&hash(id)>.67&&rs.length>1);
+        if(letters)rs.forEach((r,i)=>list.push([r[0]-pad,r[1]-pad,r[2]+2*pad,r[3]+2*pad,hash(id*7+i),hash(id*13+i+.5)]));
+        else{const x0=rs[0][0],x1=rs[rs.length-1][0]+rs[rs.length-1][2];list.push([x0-pad,rs[0][1]-pad,x1-x0+2*pad,rs[0][3]+2*pad,hash(id*3.1),hash(id*5.3)])}}}
+    // The email's underline goes with it, as a piece of its own.
+    for(const el of S.el.querySelectorAll('*')){const cs=getComputedStyle(el),bw=parseFloat(cs.borderBottomWidth);if(bw>0&&cs.borderBottomStyle!=='none'){const r=el.getBoundingClientRect(),around=!!el.closest('[data-around]'),x=around?g2:g;
+      x.fillStyle=cs.borderBottomColor;x.fillRect(r.left-box.left,r.bottom-box.top-bw,r.width,bw);if(!around)list.push([r.left-box.left,r.bottom-box.top-bw-2,r.width,bw+4,hash(serial++),.5])}}
+    upload(S.tex,pen);upload(S.atex,pen2);
+    const data=[],idx=[];list.forEach((P,i)=>{for(const [cx,cy] of [[0,0],[1,0],[0,1],[1,1]])data.push(cx,cy,P[0],P[1],P[2],P[3],P[4],P[5]);const a=i*4;idx.push(a,a+1,a+2,a+1,a+3,a+2)});
+    gl.bindBuffer(gl.ARRAY_BUFFER,S.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,S.ibuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+    S.count=idx.length;S.w=w;S.h=h;S.top=box.top+scrollY;S.left=box.left;
+  }
+  function layoutShatter(){dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(iw*dpr);canvas.height=Math.round(ih*dpr);gl.viewport(0,0,canvas.width,canvas.height);
+    body.classList.remove('gl-content');serial=0;screens.forEach(paint);body.classList.add('gl-content')}
+  function draw(){
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    const line=hy+R*1.7,reach=ih*.62,d=canvas.width/iw;
+    for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<-ih)continue;
+      // The pieces.
+      gl.useProgram(pieces);gl.uniform2f(UP('res'),iw,ih);gl.uniform2f(UP('c'),hx,hy);gl.uniform1f(UP('R'),R);gl.uniform1f(UP('dpr'),d);gl.uniform1f(UP('line'),line);gl.uniform1f(UP('reach'),reach);gl.uniform1f(UP('phi'),(angle-90)*Math.PI/180);
+      gl.uniform2f(UP('org'),S.left,y);gl.uniform2f(UP('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.tex);
+      gl.bindBuffer(gl.ARRAY_BUFFER,S.buf);
+      gl.enableVertexAttribArray(A.corner);gl.vertexAttribPointer(A.corner,2,gl.FLOAT,false,32,0);
+      gl.enableVertexAttribArray(A.rect);gl.vertexAttribPointer(A.rect,4,gl.FLOAT,false,32,8);
+      gl.enableVertexAttribArray(A.rnd);gl.vertexAttribPointer(A.rnd,2,gl.FLOAT,false,32,24);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,S.ibuf);gl.drawElements(gl.TRIANGLES,S.count,gl.UNSIGNED_SHORT,0);
+      gl.disableVertexAttribArray(A.rect);gl.disableVertexAttribArray(A.rnd);
+      // The headings that go round.
+      if(S.around){gl.useProgram(lens);gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.enableVertexAttribArray(LP);gl.vertexAttribPointer(LP,2,gl.FLOAT,false,0,0);
+        gl.uniform2f(UL('res'),iw,ih);gl.uniform2f(UL('c'),hx,holeCy);gl.uniform1f(UL('E'),R*1.06*Math.max(.001,holeOpen));gl.uniform1f(UL('dpr'),d);
+        gl.uniform2f(UL('org'),S.left,y);gl.uniform2f(UL('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.atex);gl.drawArrays(gl.TRIANGLES,0,3)}
+    }
+  }
+  return {layout:layoutShatter,draw};
+}
+
 // ---------- The camera ----------
 // Everything on the page can be moved as one plane: the layers fixed to the window (header,
 // hole, rabbit, canvases) by one transform, and the blocks in the page's flow by the same
@@ -320,7 +414,7 @@ layout();
 // Around: the line goes round the hole with the rest (contentHole takes it); otherwise it is drawn in.
 if(!reduced){text=FLOW==='around'?null:holeText();if(text){body.classList.add('js-text');text.layout()}
   if(FLOW==='around')body.classList.add('js-text');
-  content=FLOW==='over'?null:contentHole();if(content){body.classList.add('gl-content');content.layout()}}
+  content=FLOW==='over'?null:FLOW==='shatter'?contentShatter():contentHole();if(content){body.classList.add('gl-content');content.layout()}}
 addEventListener('resize',()=>{layout();content?.layout()});
 const glCanvases=[$('#hole-gl'),$('#content-gl')].filter(Boolean);
 if(DOOR){if('scrollRestoration' in history)history.scrollRestoration='manual';scrollTo(0,TOP())}
