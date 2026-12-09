@@ -122,3 +122,12 @@
 .team-open .disc-hit,.looking-up .disc-hit{display:none}
 /* Our Team flies in on the same plane: it is a page of its own while it travels. */
 .team-flying .team-menu{overflow:hidden;box-shadow:0 0 0 1px #0000}
+
+/* The text over the hole and the rabbit, in every version. It reads as before: the text layers
+   are inverted and laid on by difference, so text is black on the paper and on the rabbit's
+   white, and white on the disc; greys come out the same grey. Taps go through the text to the
+   rabbit and the disc, except on links. */
+.hole-logo main{position:relative;z-index:25;mix-blend-mode:difference;filter:invert(1);pointer-events:none}
+.hole-logo main a,.hole-logo main button{pointer-events:auto}
+.hole-logo .hole-text-gl{z-index:25;mix-blend-mode:difference;filter:invert(1)}
+.hole-logo .content-gl{z-index:24}

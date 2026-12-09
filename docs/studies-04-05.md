@@ -406,3 +406,7 @@ stays on one line (all 07.3 versions).
 - **Down the hole on a phone.** iOS Safari sends no click for a tap on plain text or a section, so
   the listener on the window never heard a tap on the disc. A round, transparent button now lies
   over the disc once it has clicked in (under the rabbit, over the page), and it is what is tapped.
+- **Text over the hole and the rabbit** (all 07.3 versions). The text layers (the page's own text
+  and the canvases that draw it) lie above the disc and the rabbit, inverted and laid on by
+  difference: black on the paper and on the rabbit's white, white on the disc, greys unchanged.
+  The page's text lets taps through to the rabbit and the disc; only its links take them.
