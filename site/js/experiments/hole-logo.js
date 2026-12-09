@@ -16,8 +16,8 @@ import {MARK_SVG} from '../mark.js';
 // a transparent rabbit the disc showed through it and the part over the hole went black.
 // Elsewhere it stays an outline, so text scrolling under it can be read.
 //
-// The first line, "A home for ideas worth building.", then rises, bends round the disc
-// and is taken in, as the sentence was in 07 (ring mode).
+// The first line, "A home for ideas worth building.", then rises and is drawn into the disc as
+// into a black hole (holeText). Type as in 04.15: GT Pressura Mono for headings, Areal Mono for text.
 const $=s=>document.querySelector(s),body=document.body;
 const sentence=$('#hole-sentence'),spin=$('#hole-spin'),rabbitHost=$('#hole-rabbit'),disc=$('#morph-disc'),logoHole=$('#logo-hole');
 const A=.14,B=.38,RANGE=1.55;     // stage ends, as shares of the scroll range; the range in window heights
@@ -83,52 +83,72 @@ function hole(p,now){
 function textCentre(){const start=ih*.8,stop=hy+R*1.7;return Math.max(stop,start-scrollY)}
 const range=()=>ih*RANGE;
 
-// ---------- The line, bent round the disc (as in 07, ring mode) ----------
-function ringText(){
-  const canvas=$('#hole-gl'),gl=canvas.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});
+// ---------- The line, drawn into the hole as into a black hole ----------
+// The same method as the lens of the walls (wall-gl.js): the line is one texture, and every
+// pixel of the window works out, with exact arithmetic, which point of the line it shows.
+// Round the hole that mapping is bent like space round a black hole:
+//   - pull:  near the edge a pixel shows the line from further out, so the letters are drawn
+//            out toward the hole, longer and thinner the closer they get;
+//   - swirl: the nearer the hole, the further a pixel looks round it, so the letters wind
+//            onto the disc, the inner part turning faster than the outer;
+//   - at the edge they thin to nothing and are gone.
+// Both grow as you scroll, and the swirl keeps turning with the record.
+function holeText(){
+  const canvas=$('#hole-gl'),gl=canvas.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false});
   if(!gl)return null;
-  const vs=`attribute vec2 a;attribute vec2 t;uniform vec2 res;uniform float cx,ty,rho,s,th,rot;varying vec2 uv;
-void main(){float phi=a.x*s/rho+rot;float r=a.y*th;float h=sin(phi*.5);
-float x=cx+(rho+r)*sin(phi);float y=ty+r*cos(phi)-rho*2.*h*h;
-uv=t;gl_Position=vec4(x/res.x*2.-1.,1.-y/res.y*2.,0.,1.);}`;
-  const fs=`precision mediump float;uniform sampler2D tex;uniform float alpha;varying vec2 uv;void main(){float a=texture2D(tex,uv).a*alpha;gl_FragColor=vec4(0.,0.,0.,a);}`;
-  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s};
+  const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+  const fs=`precision highp float;
+uniform sampler2D tex;uniform vec2 res,origin,size,c;uniform float dpr,R,swirl,pull,alpha;
+// Where on the line the window's point s is.
+vec4 at(vec2 s){
+  vec2 d=s-c;float r=length(d);if(r<R)return vec4(0.);
+  float h=R/r,th=atan(d.y,d.x);
+  // Swirl: turned further the nearer the hole. Pull: seen from further out near the edge.
+  float t0=th-swirl*pow(h,1.6);
+  float r0=r+pull*R*h*h/max(.06,1.-h*.97);
+  vec2 q=c+r0*vec2(cos(t0),sin(t0)),uv=(q-origin)/size;
+  float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+  return texture2D(tex,uv)*inside*smoothstep(R*1.01,R*1.22,r);
+}
+void main(){
+  vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);
+  // Four looks per pixel: near the edge the letters are drawn so thin that one would break them up.
+  float o=.3/dpr*2.;
+  gl_FragColor=(at(s+vec2(-o,-o))+at(s+vec2(o,-o))+at(s+vec2(-o,o))+at(s+vec2(o,o)))*.25*alpha;
+}`;
+  const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o};
   const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;
   gl.useProgram(prog);const U=n=>gl.getUniformLocation(prog,n);
-  const buf=gl.createBuffer(),ibuf=gl.createBuffer(),tex=gl.createTexture();let count=0,W=0,Hh=0,dpr=1;
-  function layoutRing(){
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const P=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(P);gl.vertexAttribPointer(P,2,gl.FLOAT,false,0,0);
+  const tex=gl.createTexture();let W=0,Hh=0,dpr=1;
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  function layoutHole(){
     dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(iw*dpr);canvas.height=Math.round(ih*dpr);gl.viewport(0,0,canvas.width,canvas.height);
-    const style=getComputedStyle(sentence),font=`400 ${size}px ${style.fontFamily}`,lh=size*1.25,maxW=sentence.clientWidth;
-    const c=document.createElement('canvas'),g=c.getContext('2d');g.font=font;
+    // The line, set as the page sets it (face, weight, spacing), wrapped as the page wraps it.
+    const style=getComputedStyle(sentence),font=`${style.fontWeight} ${size}px ${style.fontFamily}`,lh=size*1.25,maxW=sentence.clientWidth,pad=Math.ceil(size*.4);
+    const c=document.createElement('canvas'),g=c.getContext('2d');g.font=font;if('letterSpacing' in g)g.letterSpacing=style.letterSpacing;
     const words=sentence.textContent.trim().split(/\s+/),lines=[];let line='';
     for(const w of words){const next=line?line+' '+w:w;if(g.measureText(next).width>maxW&&line){lines.push(line);line=w}else line=next}lines.push(line);
-    W=Math.ceil(Math.max(...lines.map(l=>g.measureText(l).width)))+8;Hh=Math.ceil(lines.length*lh)+8;
-    const k=dpr*1.5;c.width=Math.ceil(W*k);c.height=Math.ceil(Hh*k);g.scale(k,k);g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';
-    if('letterSpacing' in g)g.letterSpacing=style.letterSpacing;
-    lines.forEach((l,i)=>g.fillText(l,W/2,4+lh*(i+.5)));
+    W=Math.ceil(Math.max(...lines.map(l=>g.measureText(l).width)))+pad*2;Hh=Math.ceil(lines.length*lh)+pad*2;
+    const k=dpr*2;c.width=Math.ceil(W*k);c.height=Math.ceil(Hh*k);g.scale(k,k);g.font=font;if('letterSpacing' in g)g.letterSpacing=style.letterSpacing;
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';
+    lines.forEach((l,i)=>g.fillText(l,W/2,pad+lh*(i+.5)));
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
     for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
-    const NX=240,NY=Math.max(4,lines.length*4),data=[],idx=[];
-    for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const u=i/NX,v=j/NY;data.push((u-.5)*W,(v-.5)*Hh,u,v)}
-    for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c2=a+NX+1,d=c2+1;idx.push(a,b,c2,b,d,c2)}
-    count=idx.length;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
-    const Aa=gl.getAttribLocation(prog,'a'),T=gl.getAttribLocation(prog,'t');gl.enableVertexAttribArray(Aa);gl.enableVertexAttribArray(T);
-    gl.vertexAttribPointer(Aa,2,gl.FLOAT,false,16,0);gl.vertexAttribPointer(T,2,gl.FLOAT,false,16,8);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   function draw(){
     // The line holds still under the logo until the disc has closed, then is taken in.
-    const p=clamp(scrollY/range()),q=clamp((p-B*.85)/(1-B*.85)),ty=textCentre(),D=Math.max(1,ty-hy);
-    const bend=Math.max(.0008,ease(clamp((q-.05)/.6))),wrap=ease(clamp((q-.35)/.55));
-    const rho=D/bend,full=2*Math.PI*D/W,s=1+(full-1)*wrap,alpha=1-ease(clamp((q-.6)/.32));
+    const p=clamp(scrollY/range()),q=clamp((p-B*.85)/(1-B*.85)),ty=textCentre();
+    const e=ease(clamp((q-.02)/.8)),alpha=1-ease(clamp((q-.72)/.26));
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(alpha<=.001)return;
-    gl.uniform2f(U('res'),iw,ih);gl.uniform1f(U('cx'),hx);gl.uniform1f(U('ty'),ty);gl.uniform1f(U('rho'),rho);gl.uniform1f(U('s'),s);
-    gl.uniform1f(U('th'),1-.55*bend);gl.uniform1f(U('rot'),wrap*wrap*wrap*angle*Math.PI/180*.4);gl.uniform1f(U('alpha'),alpha);
-    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
+    gl.uniform2f(U('res'),iw,ih);gl.uniform1f(U('dpr'),canvas.width/iw);gl.uniform2f(U('c'),hx,hy);gl.uniform1f(U('R'),R);
+    gl.uniform2f(U('origin'),hx-W/2,ty-Hh/2);gl.uniform2f(U('size'),W,Hh);
+    gl.uniform1f(U('swirl'),e*(5.2+e*2.5)+e*e*angle*Math.PI/180*.35);gl.uniform1f(U('pull'),e*e*3.2);gl.uniform1f(U('alpha'),alpha);
+    gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {layout:layoutRing,draw};
+  return {layout:layoutHole,draw};
 }
 
 // ---------- Our Team ----------
@@ -146,9 +166,9 @@ $('#hole-top').addEventListener('click',e=>{if(!e.target.closest('.opaque-rabbit
   scrollTo({top:p<B?range()*B+2:document.querySelector('#about').offsetTop,behavior:reduced?'instant':'smooth'})});
 
 let text=null;
-await Promise.race([document.fonts.load(`400 34px "ABC Areal"`),new Promise(r=>setTimeout(r,2500))]);
+await Promise.race([Promise.all([document.fonts.load(`300 34px "TC Pressura Mono"`),document.fonts.load(`400 16px "ABC Areal Mono"`)]),new Promise(r=>setTimeout(r,2500))]);
 layout();
-if(!reduced){text=ringText();if(text){body.classList.add('js-text');text.layout()}}
+if(!reduced){text=holeText();if(text){body.classList.add('js-text');text.layout()}}
 addEventListener('resize',layout);
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;

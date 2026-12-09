@@ -336,3 +336,12 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
   Kirkham) over the page, with ← Return, Esc or Back to close. The About Us copy follows the
   landing page staging site (the.tomorrowcompany.com) as the client asked; their PR team's draft
   is still to come. No ▸ markers before the leads and titles.
+- **The line goes into the hole as into a black hole** (second pass). The bent mesh of 07 is
+  replaced by the method of the walls' lens (wall-gl.js): the line is one texture and every pixel
+  of the window works out which point of it it shows. Round the hole that mapping pulls (near
+  the edge a pixel shows the line from further out, so letters are drawn out toward the hole,
+  longer and thinner) and swirls (nearer the hole it looks further round, so the letters wind
+  onto the disc, the inner part faster). Both grow with the scroll; at the edge the letters thin
+  to nothing. Four samples per pixel keep the thinnest strokes whole.
+- **Type as in 04.15** (Elisey's settings): headings and leads GT Pressura Mono 300, −0.04 em;
+  text Areal Mono (MONO 100).

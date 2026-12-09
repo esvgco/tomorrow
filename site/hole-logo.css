@@ -2,6 +2,9 @@
    The rabbit is opaque now (white inside its outline) and is drawn over the disc, not
    blended with it: over the disc it used to go black wherever it was transparent. */
 .hole-logo{--ink:#080808;--grey:#8a8a8a}
+/* Type as in 04.15 (Elisey's settings): headings GT Pressura Mono 300, -0.04em; text Areal Mono. */
+@font-face{font-family:'TC Pressura Mono';src:url('assets/fonts/pressura/GT-Pressura-Mono-VF-Trial.woff2') format('woff2');font-weight:300 900;font-style:normal;font-display:block}
+.hole-page.hole-logo{--sans:'TC Pressura Mono',Courier,monospace;--mono:'ABC Areal Mono',Courier,monospace;--head-ls:-.04em}
 
 /* The rabbit, above everything that is blended, turning with the disc. */
 .hole-top{position:fixed;inset:0;z-index:22;pointer-events:none;background:none;border:0;padding:0;margin:0;cursor:default}
@@ -21,36 +24,36 @@
 .morph-disc{left:0;top:0;width:0;height:0;will-change:transform,width,height,opacity}
 
 /* Our Team, at the top right of every screen. */
-.team-link{position:fixed;top:26px;right:var(--gutter);z-index:40;font:13px/1.4 var(--sans);letter-spacing:-.01em;color:var(--ink);mix-blend-mode:difference;color:#fff}
+.team-link{position:fixed;top:26px;right:var(--gutter);z-index:40;font:13px/1.4 var(--mono);letter-spacing:0;color:var(--ink);mix-blend-mode:difference;color:#fff}
 .team-link:hover{text-decoration:underline;text-underline-offset:4px}
 
 /* The first screen: the logo, the line, and a cue. */
-.hole-logo .hole-sentence{font-size:var(--sentence-size,34px);letter-spacing:-.025em}
-.hole-cue{position:absolute;left:50%;top:calc(100svh - 64px);transform:translateX(-50%);font:16px var(--sans);color:var(--ink);padding:8px;opacity:.7;transition:opacity .3s}
+.hole-logo .hole-sentence{font:300 var(--sentence-size,34px)/1.25 var(--sans);letter-spacing:var(--head-ls)}
+.hole-cue{position:absolute;left:50%;top:calc(100svh - 64px);transform:translateX(-50%);font:16px var(--mono);color:var(--ink);padding:8px;opacity:.7;transition:opacity .3s}
 .hole-cue:hover{opacity:1}
 .hole-logo.past-logo .hole-cue{opacity:0;pointer-events:none}
 
 /* The screens: one centred column, as in the copy deck. */
 .hole-logo .copy-screen{max-width:none;text-align:center;padding:24vh var(--gutter) 16vh}
-.hole-logo .copy-screen .eyebrow{font:13px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--grey);margin:0 0 22px}
-.hole-logo .copy-screen h2{font-size:clamp(34px,4.2vw,58px);line-height:1.08;letter-spacing:-.035em;margin:0 auto 44px;max-width:22em}
-.copy-lead,.copy-close,.copy-text{font:400 clamp(18px,1.45vw,21px)/1.45 var(--sans);letter-spacing:-.01em;max-width:32em;margin:0 auto 26px;color:var(--ink)}
-.copy-lead{font-weight:600}
-.copy-body{font:400 clamp(17px,1.35vw,20px)/1.5 var(--sans);letter-spacing:-.005em;max-width:33em;margin:0 auto 18px;color:var(--grey)}
+.hole-logo .copy-screen .eyebrow{font:13px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--grey);margin:0 0 22px}
+.hole-logo .copy-screen h2{font:300 clamp(30px,3.7vw,52px)/1.1 var(--sans);letter-spacing:var(--head-ls);margin:0 auto 44px;max-width:22em}
+.copy-lead,.copy-close,.copy-text{font:400 clamp(15px,1.2vw,18px)/1.55 var(--mono);letter-spacing:0;max-width:32em;margin:0 auto 26px;color:var(--ink)}
+.copy-lead{font:400 clamp(19px,1.6vw,24px)/1.35 var(--sans);letter-spacing:var(--head-ls)}
+.copy-body{font:400 clamp(15px,1.2vw,18px)/1.6 var(--mono);letter-spacing:0;max-width:33em;margin:0 auto 18px;color:var(--grey)}
 .copy-close{margin-top:34px}
 .copy-list{list-style:none;padding:0;margin:44px auto 0;max-width:33em}
 .copy-list li{margin:0 0 34px}
-.copy-list h3{font:600 clamp(17px,1.35vw,20px)/1.4 var(--sans);letter-spacing:-.01em;margin:0 0 6px;color:var(--ink)}
-.copy-list p{font:400 clamp(16px,1.3vw,19px)/1.5 var(--sans);color:var(--grey);margin:0}
+.copy-list h3{font:400 clamp(18px,1.45vw,22px)/1.35 var(--sans);letter-spacing:var(--head-ls);margin:0 0 6px;color:var(--ink)}
+.copy-list p{font:400 clamp(15px,1.15vw,17px)/1.6 var(--mono);color:var(--grey);margin:0}
 .hole-logo .hole-end{padding-top:40vh;min-height:90vh}
-.hole-logo .hole-end h2{font-size:clamp(30px,3.6vw,52px)}
-.hole-logo .hole-mail{font:16px var(--sans);border-bottom:1px solid}
+.hole-logo .hole-end h2{font-size:clamp(28px,3.4vw,48px)}
+.hole-logo .hole-mail{font:16px var(--mono);border-bottom:1px solid}
 
 /* Our Team: a page over the page. */
 .team-menu{position:fixed;inset:0;z-index:60;background:#fff;overflow:auto;overscroll-behavior:contain;text-align:center;padding:16vh var(--gutter) 12vh}
 .team-menu[hidden]{display:none}
-.team-menu h2{font-size:clamp(30px,3.2vw,46px);letter-spacing:-.035em;margin:0 0 40px}
-.team-close{position:fixed;top:22px;left:var(--gutter);font:13px var(--sans);padding:6px 0;color:var(--ink)}
+.team-menu h2{font:300 clamp(28px,3vw,44px)/1.1 var(--sans);letter-spacing:var(--head-ls);margin:0 0 40px}
+.team-close{position:fixed;top:22px;left:var(--gutter);font:13px var(--mono);padding:6px 0;color:var(--ink)}
 .team-close:hover{text-decoration:underline;text-underline-offset:4px}
 .team-open .team-link{visibility:hidden}
 
