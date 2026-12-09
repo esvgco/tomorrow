@@ -19,6 +19,13 @@ import {MARK_SVG} from '../mark.js';
 // The first line, "A home for ideas worth building.", then rises and is drawn into the disc as
 // into a black hole (holeText). Type as in 04.15: GT Pressura Mono for headings, Areal Mono for text.
 const $=s=>document.querySelector(s),body=document.body;
+// How the screens meet the hole (body data-flow), one page each:
+//   over   (hole-logo-over.html)    they scroll up over it, as a page does; the rabbit's white
+//                                   is only where it is over the hole, so text under it reads;
+//   into   (hole-logo.html)         they are drawn into it, swirling (contentHole);
+//   around (hole-logo-around.html)  they are bent round it, as light round a heavy mass, and
+//                                   go on up past it (contentHole, the lens).
+const FLOW=body.dataset.flow||'into';
 const sentence=$('#hole-sentence'),spin=$('#hole-spin'),rabbitHost=$('#hole-rabbit'),disc=$('#morph-disc'),logoHole=$('#logo-hole');
 const A=.14,B=.38,RANGE=1.55;     // stage ends, as shares of the scroll range; the range in window heights
 let iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=150,size=34,angle=0,omega=0,vel=0,lastY=scrollY,last=performance.now(),clickAt=-1e9,wasPast=false;
@@ -41,6 +48,10 @@ const NS='http://www.w3.org/2000/svg';
 const fill=document.createElementNS(NS,'image');fill.setAttribute('href','assets/rabbit-fill.png');
 Object.entries({x:bb.x,y:bb.y,width:Math.ceil(bb.width),height:Math.ceil(bb.height),preserveAspectRatio:'none'}).forEach(([k,v])=>fill.setAttribute(k,v));
 svg.insertBefore(fill,bun);
+// Over: the white only over the hole, cut a little wider than it so no edge of the disc shows
+// through the head.
+const clipShape=FLOW==='over'?(()=>{const defs=svg.querySelector('defs'),clip=document.createElementNS(NS,'clipPath'),e=document.createElementNS(NS,'ellipse');
+  clip.id='rabbit-over-hole';clip.setAttribute('clipPathUnits','userSpaceOnUse');clip.append(e);defs.append(clip);fill.setAttribute('clip-path','url(#rabbit-over-hole)');return e})():null;
 
 let sc=1,chin=0,yLogo=0,rw=0,rh=0,mid=0,L0=1.5,lift=0;
 const stage=$('#hole-stage'),top=$('#hole-top');
@@ -66,6 +77,8 @@ function hole(p,now){
   const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;stage.style.transform=t;top.style.transform=t;
   const k=clamp((now-clickAt)/320),tick=k<1?Math.sin(Math.PI*k)*(1-k):0;
   const s=1+.035*tick;
+  if(clipShape){const m=4/sc;clipShape.setAttribute('cx',(bb.x+bb.width/2).toFixed(2));clipShape.setAttribute('cy',(bb.y+(cy-(hy-R-FACE*rh))/sc).toFixed(2));
+    clipShape.setAttribute('rx',(w*s/2/sc+m).toFixed(2));clipShape.setAttribute('ry',(h*s/2/sc+m).toFixed(2))}
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
   Object.assign(logoHole.style,{width:W0+'px',height:H0+'px',transform:`translate(${hx-W0/2}px,${yLogo-H0/2}px)`,opacity:(1-f1).toFixed(3)});
   return tick;
@@ -171,6 +184,20 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float r=len
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;
   gl.useProgram(prog);const U=n=>gl.getUniformLocation(prog,n),Aa=gl.getAttribLocation(prog,'a');
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  // Around: a lens, worked out per pixel (no mesh: a mesh would tear where it wraps the
+  // hole). A point of the page at r from the middle is seen at r' = (r + sqrt(r^2 + 4E^2))/2:
+  // far off, where it is; near the hole, pushed out and spread round its edge, so nothing
+  // ever goes in. Each pixel at r' shows the page at r = r' - E^2/r'.
+  const lens=FLOW==='around'?(()=>{const lp=gl.createProgram();
+    gl.attachShader(lp,sh(gl.VERTEX_SHADER,`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`));
+    gl.attachShader(lp,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform sampler2D tex;uniform vec2 res,c,org,size;uniform float E,dpr;
+vec4 at(vec2 s){vec2 d=s-c;float r1=max(length(d),.001),r=r1-E*E/r1;if(r<0.)return vec4(0.);
+  vec2 uv=(c+d/r1*r-org)/size;return texture2D(tex,uv)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);}
+void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/dpr*2.;
+  gl_FragColor=(at(s+vec2(-o,-o))+at(s+vec2(o,-o))+at(s+vec2(-o,o))+at(s+vec2(o,o)))*.25;}`));
+    gl.linkProgram(lp);if(!gl.getProgramParameter(lp,gl.LINK_STATUS))return null;
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    return {lp,buf,P:gl.getAttribLocation(lp,'p'),U:n=>gl.getUniformLocation(lp,n)}})():null;
   const screens=[...document.querySelectorAll('main .copy-screen')].map(el=>({el,tex:gl.createTexture(),buf:gl.createBuffer(),ibuf:gl.createBuffer(),count:0,w:0,h:0}));
   let dpr=1;
   const range=document.createRange(),pen=document.createElement('canvas'),g=pen.getContext('2d');
@@ -202,6 +229,10 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float r=len
     body.classList.remove('gl-content');screens.forEach(paint);body.classList.add('gl-content')}
   function draw(){
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    if(lens){const L=lens;gl.useProgram(L.lp);gl.bindBuffer(gl.ARRAY_BUFFER,L.buf);gl.enableVertexAttribArray(L.P);gl.vertexAttribPointer(L.P,2,gl.FLOAT,false,0,0);
+      gl.uniform2f(L.U('res'),iw,ih);gl.uniform2f(L.U('c'),hx,hy);gl.uniform1f(L.U('E'),R*1.12);gl.uniform1f(L.U('dpr'),canvas.width/iw);
+      for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<0)continue;gl.uniform2f(L.U('org'),S.left,y);gl.uniform2f(L.U('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.tex);gl.drawArrays(gl.TRIANGLES,0,3)}
+      return}
     const line=hy+R*1.7,reach=ih*.62;
     gl.uniform2f(U('res'),iw,ih);gl.uniform2f(U('c'),hx,hy);gl.uniform1f(U('R'),R);gl.uniform1f(U('dpr'),canvas.width/iw);gl.uniform1f(U('line'),line);gl.uniform1f(U('reach'),reach);
     for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<line-reach*1.6)continue;
@@ -230,7 +261,7 @@ let text=null,content=null;
 await Promise.race([Promise.all([document.fonts.load(`300 34px "TC Pressura Mono"`),document.fonts.load(`400 16px "ABC Areal Mono"`)]),new Promise(r=>setTimeout(r,2500))]);
 layout();
 if(!reduced){text=holeText();if(text){body.classList.add('js-text');text.layout()}
-  content=contentHole();if(content){body.classList.add('gl-content');content.layout()}}
+  content=FLOW==='over'?null:contentHole();if(content){body.classList.add('gl-content');content.layout()}}
 addEventListener('resize',()=>{layout();content?.layout()});
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;

@@ -354,3 +354,10 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
 - **The rabbit and its white are over everything, always** (no clip to the hole any more: its
   edge showed as a line through the head), and the click no longer dips the rabbit into the disc
   (a piece of black showed); the disc alone gives a small pulse.
+- **Three versions** (same script and styles; `data-flow` on the body):
+  `hole-logo-over.html` (07.3a) the screens scroll up over the hole as a page does, the rabbit's
+  white only over the hole (clipped 4px wider than it, so no edge of the disc shows through);
+  `hole-logo.html` (07.3b) the screens are drawn into the hole; `hole-logo-around.html` (07.3c)
+  they are bent round it and go on up: a gravitational lens worked out per pixel, a point of the
+  page at r from the middle seen at (r + sqrt(r² + 4E²))/2 with E = 1.12 R, so each pixel at r'
+  shows the page at r' − E²/r' and nothing ever goes in.
