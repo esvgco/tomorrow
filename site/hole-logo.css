@@ -7,7 +7,6 @@
 .hole-top{position:fixed;inset:0;z-index:22;pointer-events:none;background:none;border:0;padding:0;margin:0;cursor:default}
 .hole-top .hole-spin{will-change:transform}
 .opaque-rabbit{position:absolute;color:var(--ink);mix-blend-mode:normal;pointer-events:auto;cursor:pointer}
-.opaque-rabbit .rabbit-fill{position:absolute;inset:0;width:100%;height:100%}
 .opaque-rabbit svg{position:relative}
 .hole-logo .hole-top:focus-visible{outline:none}
 .hole-logo .hole-top:focus-visible .opaque-rabbit{outline:1px solid;outline-offset:8px}

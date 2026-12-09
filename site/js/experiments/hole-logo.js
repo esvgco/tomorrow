@@ -32,25 +32,17 @@ Object.entries({cx:hb.x+hb.width/2,cy:hb.y+hb.height/2,rx:hb.width/2-3,ry:hb.hei
 svg.setAttribute('viewBox',`${bb.x} ${bb.y} ${bb.width} ${bb.height}`);
 svg.querySelector('.mk-hole')?.remove();svg.querySelector('.mk-sunk')?.remove();
 const FACE=.8,GAP=(hb.y+hb.height/2)-(bb.y+bb.height); // GAP: from the chin down to the middle of the logo's hole, in the mark's units
-// The inside of the outline, found once: the outline is drawn into a canvas, everything that
-// can be reached from the border is outside, and the rest is the rabbit.
-function silhouette(){
-  const k=.7,W=Math.ceil(bb.width*k)+4,H=Math.ceil(bb.height*k)+4,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  g.translate(2-bb.x*k,2-bb.y*k);g.scale(k,k);g.lineWidth=3/k;g.strokeStyle=g.fillStyle='#000';
-  for(const p of svg.querySelectorAll('#tc-bun path')){const path=new Path2D(p.getAttribute('d'));g.fill(path);g.stroke(path)}
-  const img=g.getImageData(0,0,W,H),d=img.data,out=new Uint8Array(W*H),stack=[];
-  const ink=i=>d[i*4+3]>90;
-  for(let x=0;x<W;x++){stack.push(x,(H-1)*W+x)}for(let y=0;y<H;y++){stack.push(y*W,y*W+W-1)}
-  while(stack.length){const i=stack.pop();if(out[i]||ink(i))continue;out[i]=1;const x=i%W;if(x>0)stack.push(i-1);if(x<W-1)stack.push(i+1);if(i>=W)stack.push(i-W);if(i<W*(H-1))stack.push(i+W)}
-  for(let i=0;i<W*H;i++){d[i*4]=d[i*4+1]=d[i*4+2]=255;d[i*4+3]=out[i]?0:255}
-  g.setTransform(1,0,0,1,0,0);g.putImageData(img,0,0);
-  const el=document.createElement('img');el.className='rabbit-fill';el.alt='';el.src=c.toDataURL();
-  Object.assign(el.style,{left:`${-2/k/bb.width*100}%`,top:`${-2/k/bb.height*100}%`,width:`${W/k/bb.width*100}%`,height:`${H/k/bb.height*100}%`,inset:'auto'});
-  rabbitHost.prepend(el);return el;
-}
-// The white is only where the rabbit is over the hole: elsewhere the page shows through
-// it as before, so text passing under it can still be read.
-const fill=silhouette();
+// The inside of the head, white: assets/rabbit-fill.png, made once from the mark's outline
+// with its three gaps closed (between the ears, and where each ear meets the head) and
+// filled from inside. It is placed in the mark's own SVG, in the mark's own units, so it
+// lies exactly under the outline. Only the part over the hole is shown (a clip ellipse,
+// also in the mark's units); elsewhere the page shows through, so text under it stays readable.
+const NS='http://www.w3.org/2000/svg',defs=svg.querySelector('defs')||svg.insertBefore(document.createElementNS(NS,'defs'),svg.firstChild);
+const clip=document.createElementNS(NS,'clipPath');clip.id='rabbit-over-hole';clip.setAttribute('clipPathUnits','userSpaceOnUse');
+const clipShape=document.createElementNS(NS,'ellipse');clip.append(clipShape);defs.append(clip);
+const fill=document.createElementNS(NS,'image');fill.setAttribute('href','assets/rabbit-fill.png');
+Object.entries({x:bb.x,y:bb.y,width:Math.ceil(bb.width),height:Math.ceil(bb.height),preserveAspectRatio:'none','clip-path':'url(#rabbit-over-hole)'}).forEach(([k,v])=>fill.setAttribute(k,v));
+svg.insertBefore(fill,bun);
 
 let sc=1,chin=0,yLogo=0,rw=0,rh=0,mid=0,L0=1.5,lift=0;
 const stage=$('#hole-stage'),top=$('#hole-top');
@@ -78,8 +70,9 @@ function hole(p,now){
   const s=1+.035*tick;
   // The fill, cut to the hole as it is now, in the rabbit's own box (the turn does not
   // change it: the disc is round about the point the rabbit turns on).
-  const fx=rw/2,fy=cy-(hy-R-FACE*rh),scx=rw/(bb.width*1),sx=w*s/2,sy=h*s/2;
-  fill.style.clipPath=`ellipse(${sx.toFixed(1)}px ${sy.toFixed(1)}px at ${(fx+fill.offsetLeft*-1).toFixed(1)}px ${(fy-fill.offsetTop).toFixed(1)}px)`;
+  // In the mark's units: the rabbit's box is the head's bounding box at scale sc.
+  const ex=bb.x+bb.width/2,ey=bb.y+(cy-(hy-R-FACE*rh))/sc;
+  clipShape.setAttribute('cx',ex.toFixed(2));clipShape.setAttribute('cy',ey.toFixed(2));clipShape.setAttribute('rx',(w*s/2/sc).toFixed(2));clipShape.setAttribute('ry',(h*s/2/sc).toFixed(2));
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
   Object.assign(logoHole.style,{width:W0+'px',height:H0+'px',transform:`translate(${hx-W0/2}px,${yLogo-H0/2}px)`,opacity:(1-f1).toFixed(3)});
   return tick;

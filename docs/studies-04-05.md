@@ -323,8 +323,11 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
   back above the click turns the rabbit upright first. A tap on the rabbit scrolls to the click.
   The rabbit's size and place never change; only the hole does.
 - **Opaque rabbit.** The rabbit is white inside its outline wherever it is over the hole (the
-  white is clipped to the current ellipse or disc). Its inside is found once in the browser:
-  the outline is drawn into a canvas and flood-filled from the border. Elsewhere it stays an
+  white is clipped to the current ellipse or disc). The white is `assets/rabbit-fill.png`, made
+  once from the mark's outline with its three gaps closed (between the ears, and where each ear
+  meets the head) and filled from inside; it sits in the mark's own SVG, in the mark's units, so
+  it lies exactly under the outline (an earlier version, placed as a separate image and filled
+  from the border, leaked through the gaps and sat offset). Elsewhere it stays an
   outline, so text scrolling under it can still be read.
 - **Copy** from the Figma copy deck (Tomorrow Company — IN, node 145-192): hero line "A home for
   ideas worth building." (it bends round the disc as the sentence did in 07); About Us;
@@ -332,4 +335,4 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
   at the top right of every screen opens the three bios (Cyan Banister, Stephen Hamel, Kasey
   Kirkham) over the page, with ← Return, Esc or Back to close. The About Us copy follows the
   landing page staging site (the.tomorrowcompany.com) as the client asked; their PR team's draft
-  is still to come.
+  is still to come. No ▸ markers before the leads and titles.
