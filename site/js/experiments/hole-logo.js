@@ -27,7 +27,9 @@ const $=s=>document.querySelector(s),body=document.body;
 //   around (hole-logo-around.html)  they are bent round it, as light round a heavy mass, and
 //                                   go on up past it (contentHole, the lens);
 //   shatter (hole-logo-shatter.html) drawn in broken up into words and letters, some headings
-//                                   bent round it instead (contentShatter).
+//                                   bent round it instead (contentShatter);
+//   ring   (hole-logo-ring.html)    broken up, they flow round it into rings, then the rings
+//                                   close in (contentShatter(true)).
 const FLOW=body.dataset.flow||'into',CLASSIC=body.classList.contains('classic');
 // 07.3e (body.door): above the first screen is another, the rabbit's tail (door-video.js). The
 // page opens a screen down, on the first; scrolling up from there the page goes down and the
@@ -278,7 +280,7 @@ for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-li
 // hole by the lens of 07.3c and go on up.
 // A piece is a quad that takes its own part of the screen's picture: the screen is still drawn
 // once; only where each part of it is changes, worked out in the vertex shader.
-function contentShatter(){
+function contentShatter(RING=false){
   const canvas=$('#content-gl'),gl=canvas.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});
   if(!gl)return null;
   const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o};
@@ -302,10 +304,31 @@ vec4 at(vec2 s){vec2 d=s-c;float r1=max(length(d),.001),r=r1-pow(E,2.1)/pow(r1,1
   vec2 uv=(c+d/r1*r-org)/size;return texture2D(tex,uv)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);}
 void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/dpr*2.;
   gl_FragColor=(at(s+vec2(-o,-o))+at(s+vec2(o,-o))+at(s+vec2(-o,o))+at(s+vec2(o,o)))*.25;}`);
-  if(!pieces||!lens)return null;
+  // 07.3g (RING): the pieces do not wind in. They flow round the hole to places on rings round it,
+  // laid out once per screen (slot: the angle and the radius of each), turning to lie along the
+  // ring; when the whole screen has come round, the rings close in on the hole together and are gone.
+  const ringProg=RING?link(`attribute vec2 corner;attribute vec4 rect;attribute vec2 rnd;attribute vec2 slot;uniform vec2 res,c,org,size;uniform float R,line,reach,col,sr;varying vec2 uv;varying float fade;
+float turn(float a){return mod(a+3.14159265,6.2831853)-3.14159265;}
+void main(){
+  vec2 P=org+rect.xy+rect.zw*.5,v=P-c;float r=max(length(v),1.),th=atan(v.y,v.x);
+  float k=clamp((line-P.y)/reach*1.5+.18*R/r-.05+(rnd.x-.5)*.12,0.,1.);k=k*k*(3.-2.*k);
+  // Round the hole the short way, to its place on the ring.
+  float a=th+turn(slot.x-th)*k,rr=mix(r,slot.y,k);
+  // All together, the rings close in.
+  float e=col*col*(3.-2.*col);rr=mix(rr,R*.72,e);
+  vec2 u=vec2(cos(a),sin(a)),Q=c+rr*u;
+  float s=mix(1.,sr,k)*(1.-.5*e),rot=turn(slot.x+1.5707963)*k;
+  vec2 o=(corner-.5)*rect.zw*s;o=vec2(o.x*cos(rot)-o.y*sin(rot),o.x*sin(rot)+o.y*cos(rot));o+=u*dot(o,u)*1.2*e;
+  vec2 S=Q+o;uv=(rect.xy+corner*rect.zw)/size;fade=1.-smoothstep(.62,.95,e);
+  gl_Position=vec4(S.x/res.x*2.-1.,1.-S.y/res.y*2.,0.,1.);
+}`,`precision highp float;uniform sampler2D tex;uniform vec2 res,c;uniform float R,dpr;varying vec2 uv;varying float fade;
+void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);gl_FragColor=texture2D(tex,uv)*fade*smoothstep(R,R*1.06,length(s-c));}`):null;
+  if(!pieces||!lens||(RING&&!ringProg))return null;
+  const SR=.46;   // the size a piece has on its ring
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   const tri=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const UP=n=>gl.getUniformLocation(pieces,n),UL=n=>gl.getUniformLocation(lens,n),A={corner:gl.getAttribLocation(pieces,'corner'),rect:gl.getAttribLocation(pieces,'rect'),rnd:gl.getAttribLocation(pieces,'rnd')},LP=gl.getAttribLocation(lens,'p');
+  const UL=n=>gl.getUniformLocation(lens,n),LP=gl.getAttribLocation(lens,'p');
+  const attrs=pr=>({corner:gl.getAttribLocation(pr,'corner'),rect:gl.getAttribLocation(pr,'rect'),rnd:gl.getAttribLocation(pr,'rnd'),slot:gl.getAttribLocation(pr,'slot')}),AP=attrs(pieces),AR=RING?attrs(ringProg):null;
   const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
   const screens=[...document.querySelectorAll('main .copy-screen')].map(el=>({el,tex:gl.createTexture(),atex:gl.createTexture(),buf:gl.createBuffer(),ibuf:gl.createBuffer(),count:0,around:false}));
   const range=document.createRange(),pen=document.createElement('canvas'),g=pen.getContext('2d'),pen2=document.createElement('canvas'),g2=pen2.getContext('2d');
@@ -333,7 +356,14 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
     for(const el of S.el.querySelectorAll('*')){const cs=getComputedStyle(el),bw=parseFloat(cs.borderBottomWidth);if(bw>0&&cs.borderBottomStyle!=='none'){const r=el.getBoundingClientRect(),around=!!el.closest('[data-around]'),x=around?g2:g;
       x.fillStyle=cs.borderBottomColor;x.fillRect(r.left-box.left,r.bottom-box.top-bw,r.width,bw);if(!around)list.push([r.left-box.left,r.bottom-box.top-bw-2,r.width,bw+4,hash(serial++),.5])}}
     upload(S.tex,pen);upload(S.atex,pen2);
-    const data=[],idx=[];list.forEach((P,i)=>{for(const [cx,cy] of [[0,0],[1,0],[0,1],[1,1]])data.push(cx,cy,P[0],P[1],P[2],P[3],P[4],P[5]);const a=i*4;idx.push(a,a+1,a+2,a+1,a+3,a+2)});
+    // Ring: the places. In reading order the pieces fill a ring round the hole, then the next one
+    // out; each ring is spread evenly over its whole circle, so it stands symmetric.
+    const slots=list.map(()=>[0,0]);
+    if(RING&&list.length){const gap=4,first=R*1.5;let ring=[],rad=first,band=0;
+      const close=()=>{const L=ring.reduce((t,i)=>t+list[i][2]*SR+gap,0);let at=0;for(const i of ring){const w=list[i][2]*SR+gap;slots[i]=[-Math.PI/2+2*Math.PI*(at+w/2)/L,rad];at+=w}rad+=band+3;ring=[];band=0};
+      for(let i=0;i<list.length;i++){const w=list[i][2]*SR+gap,used=ring.reduce((t,j)=>t+list[j][2]*SR+gap,0);if(ring.length&&used+w>2*Math.PI*rad)close();ring.push(i);band=Math.max(band,list[i][3]*SR*.8)}
+      if(ring.length)close()}
+    const data=[],idx=[];list.forEach((P,i)=>{for(const [cx,cy] of [[0,0],[1,0],[0,1],[1,1]])data.push(cx,cy,P[0],P[1],P[2],P[3],P[4],P[5],slots[i][0],slots[i][1]);const a=i*4;idx.push(a,a+1,a+2,a+1,a+3,a+2)});
     gl.bindBuffer(gl.ARRAY_BUFFER,S.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,S.ibuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
     S.count=idx.length;S.w=w;S.h=h;S.top=box.top+scrollY;S.left=box.left;
@@ -345,14 +375,18 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
     const line=hy+R*1.7,reach=ih*.62,d=canvas.width/iw;
     for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<-ih)continue;
       // The pieces.
-      gl.useProgram(pieces);gl.uniform2f(UP('res'),iw,ih);gl.uniform2f(UP('c'),hx,hy);gl.uniform1f(UP('R'),R);gl.uniform1f(UP('dpr'),d);gl.uniform1f(UP('line'),line);gl.uniform1f(UP('reach'),reach);gl.uniform1f(UP('phi'),(angle-90)*Math.PI/180);
-      gl.uniform2f(UP('org'),S.left,y);gl.uniform2f(UP('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.tex);
+      const pr=RING?ringProg:pieces,U=n=>gl.getUniformLocation(pr,n),A=RING?AR:AP;
+      gl.useProgram(pr);gl.uniform2f(U('res'),iw,ih);gl.uniform2f(U('c'),hx,hy);gl.uniform1f(U('R'),R);gl.uniform1f(U('dpr'),d);gl.uniform1f(U('line'),line);gl.uniform1f(U('reach'),reach);gl.uniform1f(U('phi'),(angle-90)*Math.PI/180);
+      // Ring: the rings close in once the foot of the screen has risen well past the line.
+      if(RING){gl.uniform1f(U('col'),clamp((line-(y+S.h*.82))/(reach*.55)));gl.uniform1f(U('sr'),SR)}
+      gl.uniform2f(U('org'),S.left,y);gl.uniform2f(U('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.tex);
       gl.bindBuffer(gl.ARRAY_BUFFER,S.buf);
-      gl.enableVertexAttribArray(A.corner);gl.vertexAttribPointer(A.corner,2,gl.FLOAT,false,32,0);
-      gl.enableVertexAttribArray(A.rect);gl.vertexAttribPointer(A.rect,4,gl.FLOAT,false,32,8);
-      gl.enableVertexAttribArray(A.rnd);gl.vertexAttribPointer(A.rnd,2,gl.FLOAT,false,32,24);
+      gl.enableVertexAttribArray(A.corner);gl.vertexAttribPointer(A.corner,2,gl.FLOAT,false,40,0);
+      gl.enableVertexAttribArray(A.rect);gl.vertexAttribPointer(A.rect,4,gl.FLOAT,false,40,8);
+      gl.enableVertexAttribArray(A.rnd);gl.vertexAttribPointer(A.rnd,2,gl.FLOAT,false,40,24);
+      if(A.slot>=0){gl.enableVertexAttribArray(A.slot);gl.vertexAttribPointer(A.slot,2,gl.FLOAT,false,40,32)}
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,S.ibuf);gl.drawElements(gl.TRIANGLES,S.count,gl.UNSIGNED_SHORT,0);
-      gl.disableVertexAttribArray(A.rect);gl.disableVertexAttribArray(A.rnd);
+      for(const k of ['rect','rnd','slot'])if(A[k]>=0)gl.disableVertexAttribArray(A[k]);
       // The headings that go round.
       if(S.around){gl.useProgram(lens);gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.enableVertexAttribArray(LP);gl.vertexAttribPointer(LP,2,gl.FLOAT,false,0,0);
         gl.uniform2f(UL('res'),iw,ih);gl.uniform2f(UL('c'),hx,holeCy);gl.uniform1f(UL('E'),R*1.06*Math.max(.001,holeOpen));gl.uniform1f(UL('dpr'),d);
@@ -414,7 +448,7 @@ layout();
 // Around: the line goes round the hole with the rest (contentHole takes it); otherwise it is drawn in.
 if(!reduced){text=FLOW==='around'?null:holeText();if(text){body.classList.add('js-text');text.layout()}
   if(FLOW==='around')body.classList.add('js-text');
-  content=FLOW==='over'?null:FLOW==='shatter'?contentShatter():contentHole();if(content){body.classList.add('gl-content');content.layout()}}
+  content=FLOW==='over'?null:FLOW==='shatter'?contentShatter():FLOW==='ring'?contentShatter(true):contentHole();if(content){body.classList.add('gl-content');content.layout()}}
 addEventListener('resize',()=>{layout();content?.layout()});
 const glCanvases=[$('#hole-gl'),$('#content-gl')].filter(Boolean);
 if(DOOR){if('scrollRestoration' in history)history.scrollRestoration='manual';scrollTo(0,TOP())}

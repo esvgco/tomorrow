@@ -420,3 +420,12 @@ vertex shader each piece sets off at its own moment (a random offset on when it 
 line), shrinks, turns its own way, is drawn out along its way in, and goes in at the point under
 the rabbit's head. Headings marked `data-around` (About Us, Not everything fits a category, the
 ending) are drawn apart and bent round the hole by the lens of 07.3c instead, and go on up.
+
+### 07.3g — rings (`/hole-logo-ring.html`)
+
+07.3f's pieces (`contentShatter(true)`), but they do not wind in. Once per screen the pieces are
+laid out in reading order on rings round the hole (from 1.5 R out, each ring filled to its
+circumference at 0.46 of their size, then spread evenly over its whole circle, so each ring is
+symmetric). As a piece rises past the line it goes round the hole the short way to its place,
+turning to lie along the ring. When the foot of the screen has risen well past the line, all its
+rings close in on the hole together and fade.
