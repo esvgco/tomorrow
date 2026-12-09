@@ -361,3 +361,14 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
   they are bent round it and go on up: a gravitational lens worked out per pixel, a point of the
   page at r from the middle seen at (r + sqrt(r² + 4E²))/2 with E = 1.12 R, so each pixel at r'
   shows the page at r' − E²/r' and nothing ever goes in.
+- **Fourth pass (9 Dec).** The first line is no longer held while the hole opens: it scrolls
+  as the page does and the hole opens at the same time (the stages now end at 8% and 24% of the
+  range). In *around* the first line is bent round the hole like the rest (the lens is as strong
+  as the hole is open, and centred where it is); in *over* and *into* it is still drawn in, the
+  pull growing as it nears the hole. The disc and the rabbit are smaller and higher (R ≈ 0.065 of
+  the width, its middle at 28% of the height), so the text is read before it reaches them. A
+  header as in 07: "The Tomorrow Company", today's date and the time (no dot between them), and
+  About, Projects, Our Team, Say hello ↗; on a phone, the name and the links only.
+- **07.3d** (`hole-logo-classic.html`): *around*, laid out as 07 itself — a small line on the
+  first screen; large headings set left with the text in a column; the projects as a table
+  (number, title and text, field); a large ending.

@@ -25,9 +25,11 @@ const $=s=>document.querySelector(s),body=document.body;
 //   into   (hole-logo.html)         they are drawn into it, swirling (contentHole);
 //   around (hole-logo-around.html)  they are bent round it, as light round a heavy mass, and
 //                                   go on up past it (contentHole, the lens).
-const FLOW=body.dataset.flow||'into';
+const FLOW=body.dataset.flow||'into',CLASSIC=body.classList.contains('classic');
+// The hole as it is now, for the lens: where its middle is, and how far it has opened.
+let holeCy=0,holeOpen=0;
 const sentence=$('#hole-sentence'),spin=$('#hole-spin'),rabbitHost=$('#hole-rabbit'),disc=$('#morph-disc'),logoHole=$('#logo-hole');
-const A=.14,B=.38,RANGE=1.55;     // stage ends, as shares of the scroll range; the range in window heights
+const A=.08,B=.24,RANGE=1.55;     // stage ends, as shares of the scroll range; the range in window heights
 let iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=150,size=34,angle=0,omega=0,vel=0,lastY=scrollY,last=performance.now(),clickAt=-1e9,wasPast=false;
 
 // ---------- The rabbit: the mark's head, with a white inside ----------
@@ -57,14 +59,16 @@ let sc=1,chin=0,yLogo=0,rw=0,rh=0,mid=0,L0=1.5,lift=0;
 const stage=$('#hole-stage'),top=$('#hole-top');
 function layout(){
   iw=innerWidth;ih=innerHeight;const mobile=iw<650;
-  hx=iw/2;hy=ih*(mobile?.36:.36);R=Math.round(mobile?Math.min(iw*.17,ih*.1):Math.min(iw*.09,ih*.12));size=mobile?26:Math.round(clamp(iw/38,28,40));
+  // Smaller and higher than at first, so the screens are read before they reach it.
+  hx=iw/2;hy=ih*(mobile?.3:.28);R=Math.round(mobile?Math.min(iw*.13,ih*.075):Math.min(iw*.065,ih*.085));
+  size=CLASSIC?(mobile?19:Math.round(clamp(iw/62,19,24))):(mobile?24:Math.round(clamp(iw/44,24,34)));
   body.style.setProperty('--hx',hx+'px');body.style.setProperty('--hy',hy+'px');
   body.style.setProperty('--r',R+'px');body.style.setProperty('--sentence-size',size+'px');
   rh=R*1.35;rw=rh*bb.width/bb.height;sc=rh/bb.height;
   Object.assign(rabbitHost.style,{width:rw+'px',height:rh+'px',left:-rw/2+'px',top:(-R-FACE*rh)+'px'});
   chin=hy-R+(1-FACE)*rh;yLogo=chin+GAP*sc;     // where the logo's hole has its middle, under the chin as in the logo
   // The logo at first: L0 times larger, its middle at 45% of the window.
-  mid=(chin-rh+yLogo+hb.height*sc/2)/2;L0=mobile?1.4:1.55;lift=ih*.45-mid;
+  mid=(chin-rh+yLogo+hb.height*sc/2)/2;L0=mobile?1.75:1.95;lift=ih*.45-mid;
   text?.layout();
 }
 
@@ -81,12 +85,15 @@ function hole(p,now){
     clipShape.setAttribute('rx',(w*s/2/sc+m).toFixed(2));clipShape.setAttribute('ry',(h*s/2/sc+m).toFixed(2))}
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
   Object.assign(logoHole.style,{width:W0+'px',height:H0+'px',transform:`translate(${hx-W0/2}px,${yLogo-H0/2}px)`,opacity:(1-f1).toFixed(3)});
+  holeCy=cy;holeOpen=f2;
   return tick;
 }
 
 // Where the line is, before it is taken: it scrolls up with the page from 80vh
 // and stops a little outside the disc.
-function textCentre(){const start=ih*.8,stop=hy+R*1.7;return Math.max(stop,start-scrollY)}
+// Where the line is: it scrolls with the page from 78vh, without stopping; the hole opens
+// while it comes.
+function textCentre(){return ih*.78-scrollY}
 const range=()=>ih*RANGE;
 
 // ---------- The line, drawn into the hole as into a black hole ----------
@@ -146,8 +153,8 @@ void main(){
   }
   function draw(){
     // The line holds still under the logo until the disc has closed, then is taken in.
-    const p=clamp(scrollY/range()),q=clamp((p-B*.85)/(1-B*.85)),ty=textCentre();
-    const e=ease(clamp((q-.02)/.8)),alpha=1-ease(clamp((q-.72)/.26));
+    // The pull grows as the line comes near the hole, and with how far the hole has opened.
+    const ty=textCentre(),near=clamp((hy+R*3.4-ty)/(R*3.8)),e=ease(near)*(.35+.65*holeOpen),alpha=1-ease(clamp((hy-ty-R*.2)/(R*1.6)));
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(alpha<=.001)return;
     gl.uniform2f(U('res'),iw,ih);gl.uniform1f(U('dpr'),canvas.width/iw);gl.uniform2f(U('c'),hx,hy);gl.uniform1f(U('R'),R);
     gl.uniform2f(U('origin'),hx-W/2,ty-Hh/2);gl.uniform2f(U('size'),W,Hh);
@@ -198,7 +205,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
     gl.linkProgram(lp);if(!gl.getProgramParameter(lp,gl.LINK_STATUS))return null;
     const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     return {lp,buf,P:gl.getAttribLocation(lp,'p'),U:n=>gl.getUniformLocation(lp,n)}})():null;
-  const screens=[...document.querySelectorAll('main .copy-screen')].map(el=>({el,tex:gl.createTexture(),buf:gl.createBuffer(),ibuf:gl.createBuffer(),count:0,w:0,h:0}));
+  const screens=[...(FLOW==='around'?[sentence]:[]),...document.querySelectorAll('main .copy-screen')].map(el=>({el,tex:gl.createTexture(),buf:gl.createBuffer(),ibuf:gl.createBuffer(),count:0,w:0,h:0}));
   let dpr=1;
   const range=document.createRange(),pen=document.createElement('canvas'),g=pen.getContext('2d');
   // Draw one screen: every word where the browser puts it.
@@ -212,8 +219,9 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
       // Letter by letter, each where the browser puts it: so the spacing is the page's, exactly.
       if('letterSpacing' in g)g.letterSpacing='0px';
       while((wd=re.exec(n.data)))for(let i=0;i<wd[0].length;i++){range.setStart(n,wd.index+i);range.setEnd(n,wd.index+i+1);const r=range.getClientRects()[0];if(r)g.fillText(wd[0][i],r.left-box.left,r.top-box.top+r.height*asc/(asc+desc))}}
-    // Underlines drawn as borders (the email).
-    for(const el of S.el.querySelectorAll('*')){const cs=getComputedStyle(el),bw=parseFloat(cs.borderBottomWidth);if(bw>0&&cs.borderBottomStyle!=='none'){const r=el.getBoundingClientRect();g.fillStyle=cs.borderBottomColor;g.fillRect(r.left-box.left,r.bottom-box.top-bw,r.width,bw)}}
+    // Rules drawn as borders: the email's underline, the lines of the table.
+    for(const el of S.el.querySelectorAll('*')){const cs=getComputedStyle(el),r=el.getBoundingClientRect();
+      for(const side of ['Top','Bottom']){const bw=parseFloat(cs[`border${side}Width`]);if(bw>0&&cs[`border${side}Style`]!=='none'){g.fillStyle=cs[`border${side}Color`];g.fillRect(r.left-box.left,(side==='Top'?r.top:r.bottom-bw)-box.top,r.width,bw)}}}
     gl.bindTexture(gl.TEXTURE_2D,S.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pen);
     for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
     // A mesh of cells about 9px square, so the pull bends the letters smoothly.
@@ -230,7 +238,8 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
   function draw(){
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
     if(lens){const L=lens;gl.useProgram(L.lp);gl.bindBuffer(gl.ARRAY_BUFFER,L.buf);gl.enableVertexAttribArray(L.P);gl.vertexAttribPointer(L.P,2,gl.FLOAT,false,0,0);
-      gl.uniform2f(L.U('res'),iw,ih);gl.uniform2f(L.U('c'),hx,hy);gl.uniform1f(L.U('E'),R*1.12);gl.uniform1f(L.U('dpr'),canvas.width/iw);
+      gl.uniform2f(L.U('res'),iw,ih);// The lens is as strong as the hole is open, and where it is now.
+      gl.uniform2f(L.U('c'),hx,holeCy);gl.uniform1f(L.U('E'),R*1.12*Math.max(.001,holeOpen));gl.uniform1f(L.U('dpr'),canvas.width/iw);
       for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<0)continue;gl.uniform2f(L.U('org'),S.left,y);gl.uniform2f(L.U('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.tex);gl.drawArrays(gl.TRIANGLES,0,3)}
       return}
     const line=hy+R*1.7,reach=ih*.62;
@@ -242,6 +251,12 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
   }
   return {layout:layoutContent,draw};
 }
+
+// ---------- The header: today's date and the time, without the dot between them ----------
+{const date=$('#hd-date'),clock=$('#hd-clock');const tick=()=>{const d=new Date();if(date)date.textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  if(clock)clock.textContent=d.toLocaleTimeString('en-GB',{hour12:false})};tick();setInterval(tick,1000)}
+// The header's links to the screens scroll there smoothly.
+for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-link)'))a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:a.getAttribute('href')==='#beginning'?0:t.offsetTop,behavior:reduced?'instant':'smooth'})});
 
 // ---------- Our Team ----------
 const team=$('#team');
@@ -260,7 +275,9 @@ $('#hole-top').addEventListener('click',e=>{if(!e.target.closest('.opaque-rabbit
 let text=null,content=null;
 await Promise.race([Promise.all([document.fonts.load(`300 34px "TC Pressura Mono"`),document.fonts.load(`400 16px "ABC Areal Mono"`)]),new Promise(r=>setTimeout(r,2500))]);
 layout();
-if(!reduced){text=holeText();if(text){body.classList.add('js-text');text.layout()}
+// Around: the line goes round the hole with the rest (contentHole takes it); otherwise it is drawn in.
+if(!reduced){text=FLOW==='around'?null:holeText();if(text){body.classList.add('js-text');text.layout()}
+  if(FLOW==='around')body.classList.add('js-text');
   content=FLOW==='over'?null:contentHole();if(content){body.classList.add('gl-content');content.layout()}}
 addEventListener('resize',()=>{layout();content?.layout()});
 function frame(now){
