@@ -9,7 +9,7 @@ import {MARK_SVG} from '../mark.js';
 //              ellipse of the same size;
 //   2. A → B   the ellipse opens into a circle, growing down under the rabbit until the
 //              rabbit's chin sits on its edge, as in 07;
-//   3. at B    it clicks into place (the rabbit gives a small dip) and the disc starts to
+//   3. at B    it clicks into place (the disc gives a small pulse) and the disc starts to
 //              turn like a record; scrolling back above B turns it back upright first.
 // The rabbit stays where it is and the size it is the whole way; only the hole changes.
 // It is opaque over the hole now: white inside its outline wherever it is over the disc. With
@@ -35,13 +35,11 @@ const FACE=.8,GAP=(hb.y+hb.height/2)-(bb.y+bb.height); // GAP: from the chin dow
 // The inside of the head, white: assets/rabbit-fill.png, made once from the mark's outline
 // with its three gaps closed (between the ears, and where each ear meets the head) and
 // filled from inside. It is placed in the mark's own SVG, in the mark's own units, so it
-// lies exactly under the outline. Only the part over the hole is shown (a clip ellipse,
-// also in the mark's units); elsewhere the page shows through, so text under it stays readable.
-const NS='http://www.w3.org/2000/svg',defs=svg.querySelector('defs')||svg.insertBefore(document.createElementNS(NS,'defs'),svg.firstChild);
-const clip=document.createElementNS(NS,'clipPath');clip.id='rabbit-over-hole';clip.setAttribute('clipPathUnits','userSpaceOnUse');
-const clipShape=document.createElementNS(NS,'ellipse');clip.append(clipShape);defs.append(clip);
+// lies exactly under the outline. The rabbit and its white are over everything, always:
+// the content does not pass under it any more, it is drawn into the hole (contentHole).
+const NS='http://www.w3.org/2000/svg';
 const fill=document.createElementNS(NS,'image');fill.setAttribute('href','assets/rabbit-fill.png');
-Object.entries({x:bb.x,y:bb.y,width:Math.ceil(bb.width),height:Math.ceil(bb.height),preserveAspectRatio:'none','clip-path':'url(#rabbit-over-hole)'}).forEach(([k,v])=>fill.setAttribute(k,v));
+Object.entries({x:bb.x,y:bb.y,width:Math.ceil(bb.width),height:Math.ceil(bb.height),preserveAspectRatio:'none'}).forEach(([k,v])=>fill.setAttribute(k,v));
 svg.insertBefore(fill,bun);
 
 let sc=1,chin=0,yLogo=0,rw=0,rh=0,mid=0,L0=1.5,lift=0;
@@ -63,16 +61,11 @@ function layout(){
 function hole(p,now){
   const f1=ease(clamp(p/A)),f2=ease(clamp((p-A)/(B-A)));
   const W0=hb.width*sc,H0=hb.height*sc,w=W0+(2*R-W0)*f2,h=H0+(2*R-H0)*f2,cy=yLogo+(hy-yLogo)*f2;
-  // The click: a short dip as the circle closes.
+  // The click: the disc gives a small pulse as it closes (the rabbit does not move).
   // The whole logo, larger and lower at first, settling into place over the first stage.
   const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;stage.style.transform=t;top.style.transform=t;
   const k=clamp((now-clickAt)/320),tick=k<1?Math.sin(Math.PI*k)*(1-k):0;
   const s=1+.035*tick;
-  // The fill, cut to the hole as it is now, in the rabbit's own box (the turn does not
-  // change it: the disc is round about the point the rabbit turns on).
-  // In the mark's units: the rabbit's box is the head's bounding box at scale sc.
-  const ex=bb.x+bb.width/2,ey=bb.y+(cy-(hy-R-FACE*rh))/sc;
-  clipShape.setAttribute('cx',ex.toFixed(2));clipShape.setAttribute('cy',ey.toFixed(2));clipShape.setAttribute('rx',(w*s/2/sc).toFixed(2));clipShape.setAttribute('ry',(h*s/2/sc).toFixed(2));
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
   Object.assign(logoHole.style,{width:W0+'px',height:H0+'px',transform:`translate(${hx-W0/2}px,${yLogo-H0/2}px)`,opacity:(1-f1).toFixed(3)});
   return tick;
@@ -151,6 +144,74 @@ void main(){
   return {layout:layoutHole,draw};
 }
 
+// ---------- The content, drawn into the hole ----------
+// The screens do not scroll away upward: as their text rises past a line under the disc it is
+// drawn into the hole, swirling and stretched, and is gone into the black.
+// Each screen is drawn once into a texture, as the page sets it (every word at the place,
+// face, size, spacing and colour the browser gives it), and laid on a fine mesh. Every frame
+// each point of the mesh is moved where the hole's pull puts it, from where the page has it.
+// The page's own text stays where it is, invisible, for reading aloud, selecting and links.
+function contentHole(){
+  const canvas=$('#content-gl'),gl=canvas.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});
+  if(!gl)return null;
+  const vs=`attribute vec2 a;uniform vec2 res,c,org,size;uniform float R,line,reach,dpr;varying vec2 uv;
+void main(){
+  vec2 P=org+a*size,v=P-c;float r=max(length(v),1.),th=atan(v.y,v.x);
+  // How far it has gone: by how far it has risen past the line, and sooner the nearer the hole.
+  float k=clamp((line-P.y)/reach+.22*R/r-.08,0.,1.);k=k*k*(3.-2.*k);
+  float rr=mix(r,R*.45,k),tt=th+k*k*3.2;
+  vec2 Q=c+rr*vec2(cos(tt),sin(tt));
+  uv=a;gl_Position=vec4(Q.x/res.x*2.-1.,1.-Q.y/res.y*2.,0.,1.);
+}`;
+  const fs=`precision highp float;uniform sampler2D tex;uniform vec2 res,c;uniform float R,dpr;varying vec2 uv;
+void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float r=length(s-c);
+  gl_FragColor=texture2D(tex,uv)*smoothstep(R*1.0,R*1.12,r);}`;
+  const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o};
+  const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;
+  gl.useProgram(prog);const U=n=>gl.getUniformLocation(prog,n),Aa=gl.getAttribLocation(prog,'a');
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const screens=[...document.querySelectorAll('main .copy-screen')].map(el=>({el,tex:gl.createTexture(),buf:gl.createBuffer(),ibuf:gl.createBuffer(),count:0,w:0,h:0}));
+  let dpr=1;
+  const range=document.createRange(),pen=document.createElement('canvas'),g=pen.getContext('2d');
+  // Draw one screen: every word where the browser puts it.
+  function paint(S){
+    const box=S.el.getBoundingClientRect(),w=Math.ceil(box.width),h=Math.ceil(box.height),q=Math.min(2,dpr);
+    pen.width=Math.ceil(w*q);pen.height=Math.ceil(h*q);g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,w,h);
+    const walker=document.createTreeWalker(S.el,NodeFilter.SHOW_TEXT);let n;
+    while((n=walker.nextNode())){if(!n.data.trim())continue;const cs=getComputedStyle(n.parentElement),size=parseFloat(cs.fontSize);
+      g.font=`${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;if('letterSpacing' in g)g.letterSpacing=cs.letterSpacing;g.fillStyle=cs.color;
+      const m=g.measureText('x'),asc=m.fontBoundingBoxAscent??size*.8,desc=m.fontBoundingBoxDescent??size*.2,re=/\S+/g;let wd;
+      // Letter by letter, each where the browser puts it: so the spacing is the page's, exactly.
+      if('letterSpacing' in g)g.letterSpacing='0px';
+      while((wd=re.exec(n.data)))for(let i=0;i<wd[0].length;i++){range.setStart(n,wd.index+i);range.setEnd(n,wd.index+i+1);const r=range.getClientRects()[0];if(r)g.fillText(wd[0][i],r.left-box.left,r.top-box.top+r.height*asc/(asc+desc))}}
+    // Underlines drawn as borders (the email).
+    for(const el of S.el.querySelectorAll('*')){const cs=getComputedStyle(el),bw=parseFloat(cs.borderBottomWidth);if(bw>0&&cs.borderBottomStyle!=='none'){const r=el.getBoundingClientRect();g.fillStyle=cs.borderBottomColor;g.fillRect(r.left-box.left,r.bottom-box.top-bw,r.width,bw)}}
+    gl.bindTexture(gl.TEXTURE_2D,S.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pen);
+    for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+    // A mesh of cells about 9px square, so the pull bends the letters smoothly.
+    const NX=Math.max(2,Math.round(w/9)),NY=Math.min(Math.floor(65000/(NX+1))-1,Math.max(2,Math.round(h/9))),data=[],idx=[];
+    for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++)data.push(i/NX,j/NY);
+    for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c2=a+NX+1,d=c2+1;idx.push(a,b,c2,b,d,c2)}
+    gl.bindBuffer(gl.ARRAY_BUFFER,S.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,S.ibuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+    S.count=idx.length;S.w=w;S.h=h;S.top=box.top+scrollY;S.left=box.left;
+  }
+  function layoutContent(){dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(iw*dpr);canvas.height=Math.round(ih*dpr);gl.viewport(0,0,canvas.width,canvas.height);
+    // Read with the page's own colours, which are hidden the rest of the time.
+    body.classList.remove('gl-content');screens.forEach(paint);body.classList.add('gl-content')}
+  function draw(){
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    const line=hy+R*1.7,reach=ih*.62;
+    gl.uniform2f(U('res'),iw,ih);gl.uniform2f(U('c'),hx,hy);gl.uniform1f(U('R'),R);gl.uniform1f(U('dpr'),canvas.width/iw);gl.uniform1f(U('line'),line);gl.uniform1f(U('reach'),reach);
+    for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<line-reach*1.6)continue;
+      gl.uniform2f(U('org'),S.left,y);gl.uniform2f(U('size'),S.w,S.h);
+      gl.bindTexture(gl.TEXTURE_2D,S.tex);gl.bindBuffer(gl.ARRAY_BUFFER,S.buf);gl.enableVertexAttribArray(Aa);gl.vertexAttribPointer(Aa,2,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,S.ibuf);gl.drawElements(gl.TRIANGLES,S.count,gl.UNSIGNED_SHORT,0)}
+  }
+  return {layout:layoutContent,draw};
+}
+
 // ---------- Our Team ----------
 const team=$('#team');
 function openTeam(push=true){team.hidden=false;body.classList.add('team-open');document.documentElement.style.overflow='hidden';team.scrollTop=0;$('#team-close').focus({preventScroll:true});if(push&&location.hash!=='#team')history.pushState({team:1},'','#team')}
@@ -165,11 +226,12 @@ if(location.hash==='#team')openTeam(false);
 $('#hole-top').addEventListener('click',e=>{if(!e.target.closest('.opaque-rabbit'))return;const p=scrollY/range();
   scrollTo({top:p<B?range()*B+2:document.querySelector('#about').offsetTop,behavior:reduced?'instant':'smooth'})});
 
-let text=null;
+let text=null,content=null;
 await Promise.race([Promise.all([document.fonts.load(`300 34px "TC Pressura Mono"`),document.fonts.load(`400 16px "ABC Areal Mono"`)]),new Promise(r=>setTimeout(r,2500))]);
 layout();
-if(!reduced){text=holeText();if(text){body.classList.add('js-text');text.layout()}}
-addEventListener('resize',layout);
+if(!reduced){text=holeText();if(text){body.classList.add('js-text');text.layout()}
+  content=contentHole();if(content){body.classList.add('gl-content');content.layout()}}
+addEventListener('resize',()=>{layout();content?.layout()});
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const dy=scrollY-lastY;lastY=scrollY;vel+=((dt?dy/dt:0)-vel)*(1-Math.exp(-dt*8));
@@ -186,7 +248,7 @@ function frame(now){
     omega=0;const home=Math.round(angle/360)*360;angle+=(home-angle)*(1-Math.exp(-dt*7));if(Math.abs(home-angle)<.05)angle=home;
   }
   const tick=hole(p,now);
-  spin.style.transform=`rotate(${angle}deg) translateY(${(tick*R*.08).toFixed(2)}px)`;
-  text?.draw();
+  spin.style.transform=`rotate(${angle}deg)`;
+  text?.draw();content?.draw();
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

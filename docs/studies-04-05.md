@@ -345,3 +345,12 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
   to nothing. Four samples per pixel keep the thinnest strokes whole.
 - **Type as in 04.15** (Elisey's settings): headings and leads GT Pressura Mono 300, −0.04 em;
   text Areal Mono (MONO 100).
+- **The content is drawn into the hole** (third pass). The screens no longer scroll away upward
+  under the rabbit: each screen is drawn once into a texture, letter by letter where the browser
+  puts it, and laid on a mesh of ~9px cells; as its text rises past a line just under the disc
+  every point of the mesh is pulled toward the hole and swirled round it (sooner the nearer the
+  disc), and is gone into the black. The page's own text stays in place, invisible, for reading
+  aloud, selecting and the links. The ending sits low enough to be read before it is taken.
+- **The rabbit and its white are over everything, always** (no clip to the hole any more: its
+  edge showed as a line through the head), and the click no longer dips the rabbit into the disc
+  (a piece of black showed); the disc alone gives a small pulse.

@@ -45,7 +45,6 @@
 .copy-list li{margin:0 0 34px}
 .copy-list h3{font:400 clamp(18px,1.45vw,22px)/1.35 var(--sans);letter-spacing:var(--head-ls);margin:0 0 6px;color:var(--ink)}
 .copy-list p{font:400 clamp(15px,1.15vw,17px)/1.6 var(--mono);color:var(--grey);margin:0}
-.hole-logo .hole-end{padding-top:40vh;min-height:90vh}
 .hole-logo .hole-end h2{font-size:clamp(28px,3.4vw,48px)}
 .hole-logo .hole-mail{font:16px var(--mono);border-bottom:1px solid}
 
@@ -61,3 +60,11 @@
   .team-link{top:20px}
   .hole-logo .copy-screen{padding-top:18vh}
 }
+
+/* The screens are drawn into the hole (content-gl); the page's own text stays in place,
+   invisible, for reading aloud, selecting and the links. */
+.hole-logo.gl-content main .copy-screen{color:transparent!important}
+.hole-logo.gl-content main .copy-screen *{color:transparent!important;border-color:transparent!important}
+.hole-logo .content-gl{z-index:9}
+/* The ending sits low enough at the foot of the page to be read before it is taken. */
+.hole-logo .hole-end{padding-top:58vh;min-height:100vh}
