@@ -14,7 +14,9 @@ export function mountBeyond(el,{onOut=()=>{}}={}){
   const stage=document.createElement('div'),track=document.createElement('div');stage.className='beyond-stage';track.className='beyond-track';stage.append(...el.childNodes);el.append(stage,track);el.tabIndex=-1;
   const step=()=>Math.min(700,innerHeight*.62);
   let active=false,since=0,pull=0,done=null,key='',raf=0;
-  function enter(cb){done=cb;active=true;key='';pull=0;since=performance.now();el.hidden=false;track.style.height=(max+.75)*step()+'px';el.scrollTop=0;el.focus({preventScroll:true});cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+  // The first room says how we came in (through the door, or down the hole), if asked.
+  const first=rooms[0]?.el.querySelector('h2'),firstAs=first?.innerHTML;
+  function enter(cb,title){if(first)first.innerHTML=title||firstAs;done=cb;active=true;key='';pull=0;since=performance.now();el.hidden=false;track.style.height=(max+.75)*step()+'px';el.scrollTop=0;el.focus({preventScroll:true});cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
   function close(){active=false;el.hidden=true;cancelAnimationFrame(raf);done?.()}
   function leave(){if(active)close()}
   // Out into the light: white over everything, back on the first screen, and the white fades.

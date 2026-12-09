@@ -113,3 +113,8 @@
   .hole-logo .hole-header{font-size:11px;justify-content:space-between}
   .hole-logo .hole-header .header-links a[href^="mailto"]{display:none}
 }
+
+/* Once the disc has clicked in, it can be clicked (07.3d, 07.3e): down the hole. */
+html.over-disc,html.over-disc body{cursor:pointer}
+/* Our Team flies in on the same plane: it is a page of its own while it travels. */
+.team-flying .team-menu{overflow:hidden;box-shadow:0 0 0 1px #0000}

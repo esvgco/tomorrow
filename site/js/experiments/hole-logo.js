@@ -32,7 +32,7 @@ const FLOW=body.dataset.flow||'into',CLASSIC=body.classList.contains('classic');
 // screen above comes into view. TOP: how tall that screen is; sy(): the scroll below it.
 const DOOR=body.classList.contains('door'),aboveEl=DOOR?$('#above'):null;
 const TOP=()=>aboveEl?aboveEl.offsetHeight:0,sy=()=>Math.max(0,scrollY-TOP());
-let lookOff=0;
+let lookOff=0,cam='';
 // The hole as it is now, for the lens: where its middle is, and how far it has opened.
 let holeCy=0,holeOpen=0;
 const sentence=$('#hole-sentence'),spin=$('#hole-spin'),rabbitHost=$('#hole-rabbit'),disc=$('#morph-disc'),logoHole=$('#logo-hole');
@@ -82,7 +82,7 @@ function hole(p,now){
   const W0=hb.width*sc,H0=hb.height*sc,w=W0+(2*R-W0)*f2,h=H0+(2*R-H0)*f2,cy=yLogo+(hy-yLogo)*f2;
   // The click: the disc gives a small pulse as it closes (the rabbit does not move).
   // The whole logo, larger and lower at first, settling into place over the first stage.
-  const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;const tt=lookOff?`translateY(${lookOff}px) ${t}`:t;stage.style.transform=tt;top.style.transform=tt;
+  const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;const tt=cam+(lookOff?`translateY(${lookOff}px) `:'')+t;stage.style.transform=tt;top.style.transform=tt;
   const k=clamp((now-clickAt)/320),tick=k<1?Math.sin(Math.PI*k)*(1-k):0;
   const s=1+.035*tick;
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
@@ -119,8 +119,9 @@ vec4 at(vec2 s){
   vec2 d=s-c;float r=length(d);if(r<R)return vec4(0.);
   float h=R/r,th=atan(d.y,d.x);
   // Swirl: turned further the nearer the hole. Pull: seen from further out near the edge.
-  float t0=th-swirl*pow(h,1.6);
-  float r0=r+pull*R*h*h/max(.06,1.-h*.97);
+  // Steeper than at first (h^2.3 and h^3): the bend stays closer to the hole.
+  float t0=th-swirl*pow(h,2.3);
+  float r0=r+pull*R*h*h*h/max(.06,1.-h*.97);
   vec2 q=c+r0*vec2(cos(t0),sin(t0)),uv=(q-origin)/size;
   float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
   return texture2D(tex,uv)*inside*smoothstep(R*1.01,R*1.22,r);
@@ -156,7 +157,7 @@ void main(){
   function draw(){
     // The line holds still under the logo until the disc has closed, then is taken in.
     // The pull grows as the line comes near the hole, and with how far the hole has opened.
-    const ty=textCentre(),near=clamp((hy+R*3.4-ty)/(R*3.8)),e=ease(near)*(.35+.65*holeOpen),alpha=1-ease(clamp((hy-ty-R*.2)/(R*1.6)));
+    const ty=textCentre(),near=clamp((hy+R*4.6-ty)/(R*6)),e=ease(near)*(.35+.65*holeOpen),alpha=1-ease(clamp((hy-ty+R*.2)/(R*2.8)));
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(alpha<=.001)return;
     gl.uniform2f(U('res'),iw,ih);gl.uniform1f(U('dpr'),canvas.width/iw);gl.uniform2f(U('c'),hx,hy);gl.uniform1f(U('R'),R);
     gl.uniform2f(U('origin'),hx-W/2,ty-Hh/2);gl.uniform2f(U('size'),W,Hh);
@@ -202,11 +203,12 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float r=len
   // Around: a lens, worked out per pixel (no mesh: a mesh would tear where it wraps the
   // hole). A point of the page at r from the middle is seen at r' = (r + sqrt(r^2 + 4E^2))/2:
   // far off, where it is; near the hole, pushed out and spread round its edge, so nothing
-  // ever goes in. Each pixel at r' shows the page at r = r' - E^2/r'.
+  // ever goes in. Each pixel at r' shows the page at r = r' - E^2.1/r'^1.1: a little steeper
+  // than the plain lens (E^2/r'), so the bend reaches about 27% less far out.
   const lens=FLOW==='around'?(()=>{const lp=gl.createProgram();
     gl.attachShader(lp,sh(gl.VERTEX_SHADER,`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`));
     gl.attachShader(lp,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform sampler2D tex;uniform vec2 res,c,org,size;uniform float E,dpr;
-vec4 at(vec2 s){vec2 d=s-c;float r1=max(length(d),.001),r=r1-E*E/r1;if(r<0.)return vec4(0.);
+vec4 at(vec2 s){vec2 d=s-c;float r1=max(length(d),.001),r=r1-pow(E,2.1)/pow(r1,1.1);if(r<0.)return vec4(0.);
   vec2 uv=(c+d/r1*r-org)/size;return texture2D(tex,uv)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);}
 void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/dpr*2.;
   gl_FragColor=(at(s+vec2(-o,-o))+at(s+vec2(o,-o))+at(s+vec2(-o,o))+at(s+vec2(o,o)))*.25;}`));
@@ -247,7 +249,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
     if(lens){const L=lens;gl.useProgram(L.lp);gl.bindBuffer(gl.ARRAY_BUFFER,L.buf);gl.enableVertexAttribArray(L.P);gl.vertexAttribPointer(L.P,2,gl.FLOAT,false,0,0);
       gl.uniform2f(L.U('res'),iw,ih);// The lens is as strong as the hole is open, and where it is now.
-      gl.uniform2f(L.U('c'),hx,holeCy);gl.uniform1f(L.U('E'),R*1.12*Math.max(.001,holeOpen));gl.uniform1f(L.U('dpr'),canvas.width/iw);
+      gl.uniform2f(L.U('c'),hx,holeCy);gl.uniform1f(L.U('E'),R*1.06*Math.max(.001,holeOpen));gl.uniform1f(L.U('dpr'),canvas.width/iw);
       for(const S of screens){const y=S.top-scrollY;if(y>ih||y+S.h<0)continue;gl.uniform2f(L.U('org'),S.left,y);gl.uniform2f(L.U('size'),S.w,S.h);gl.bindTexture(gl.TEXTURE_2D,S.tex);gl.drawArrays(gl.TRIANGLES,0,3)}
       return}
     const line=hy+R*1.7,reach=ih*.62;
@@ -266,15 +268,47 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
 // The header's links to the screens scroll there smoothly.
 for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-link)'))a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:a.getAttribute('href')==='#beginning'?TOP():t.offsetTop,behavior:reduced?'instant':'smooth'})});
 
-// ---------- Our Team ----------
-const team=$('#team');
-function openTeam(push=true){team.hidden=false;body.classList.add('team-open');document.documentElement.style.overflow='hidden';team.scrollTop=0;$('#team-close').focus({preventScroll:true});if(push&&location.hash!=='#team')history.pushState({team:1},'','#team')}
-function closeTeam(viaHistory=false){if(team.hidden)return;team.hidden=true;body.classList.remove('team-open');document.documentElement.style.overflow='';$('#team-link').focus({preventScroll:true});if(!viaHistory&&location.hash==='#team')history.back()}
+// ---------- The camera ----------
+// Everything on the page can be moved as one plane: the layers fixed to the window (header,
+// hole, rabbit, canvases) by one transform, and the blocks in the page's flow by the same
+// transform worked out from where each one was when the move began. cam(s, tx, ty): a point p
+// of the window is seen at (tx, ty) + s·p. The scroll is held still while the camera moves.
+let flowAt=[];
+const flowEls=()=>[aboveEl,document.querySelector('main')].filter(Boolean);
+function placeCanvases(){for(const c of glCanvases)c.style.transform=cam+(lookOff?`translateY(${lookOff}px)`:'')}
+function setCam(sc,tx,ty){
+  const still=sc===1&&Math.abs(tx)<.01&&Math.abs(ty)<.01;
+  cam=still?'':`translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${sc.toFixed(5)}) `;
+  const hd=$('.hole-header');if(hd){hd.style.transformOrigin='0 0';hd.style.transform=cam}
+  placeCanvases();
+  for(const [el,r] of flowAt){el.style.transformOrigin='0 0';el.style.transform=still?'':`translate(${(tx+(sc-1)*r.left).toFixed(2)}px,${(ty+(sc-1)*r.top).toFixed(2)}px) scale(${sc.toFixed(5)})`}
+}
+function holdStill(on){if(on){flowAt=flowEls().map(el=>[el,el.getBoundingClientRect()]);document.documentElement.style.overflow='hidden'}
+  else{setCam(1,0,0);flowAt.forEach(([el])=>{el.style.transform='';el.style.transformOrigin=''});flowAt=[];document.documentElement.style.overflow=''}}
+// Run t from a to b over ms, calling f(t) each frame.
+function run(a,b,ms,f){return new Promise(res=>{if(reduced||ms<=0){f(b);res();return}const t0=performance.now();
+  const step=now=>{const k=clamp((now-t0)/ms);f(a+(b-a)*k);if(k<1)requestAnimationFrame(step);else res()};requestAnimationFrame(step)})}
+
+// ---------- Our Team, as on the client's site ----------
+// The team page lies far off on the same plane, up and to the right (143vmax away, along the
+// diagonal). Going there the camera travels to it, drawing back to 0.7 of its size on the way
+// and coming close again as it arrives (their curve and timing: 1.5s, ease (1-cos πi)/2 along
+// the way, zoom 0.7^(((1-cos 2πi)/2)^0.7)). Return goes back the same way.
+const team=$('#team');let teamOpen=false,teamBusy=false;
+function teamPose(i){const W=innerWidth,H=innerHeight,reach=1.43*Math.max(W,H)/Math.SQRT2,d=((1-Math.cos(2*Math.PI*i))/2)**.7,sc=.7**d,a=(1-Math.cos(Math.PI*i))/2;
+  const cx=W/2+reach*a,cy=H/2-reach*a,tx=W/2-sc*cx,ty=H/2-sc*cy;setCam(sc,tx,ty);
+  team.style.transformOrigin='0 0';team.style.transform=i>=1?'':`translate(${(tx+sc*reach).toFixed(2)}px,${(ty-sc*reach).toFixed(2)}px) scale(${sc.toFixed(5)})`}
+async function openTeam(push=true){if(teamOpen||teamBusy)return;teamBusy=true;teamOpen=true;holdStill(true);team.hidden=false;team.scrollTop=0;teamPose(0);body.classList.add('team-flying');
+  if(push&&location.hash!=='#team')history.pushState({team:1},'','#team');
+  await run(0,1,1500,teamPose);body.classList.add('team-open');body.classList.remove('team-flying');$('#team-close').focus({preventScroll:true});teamBusy=false}
+async function closeTeam(viaHistory=false){if(!teamOpen||teamBusy)return;teamBusy=true;body.classList.remove('team-open');body.classList.add('team-flying');
+  if(!viaHistory&&location.hash==='#team')history.back();
+  await run(1,0,1500,teamPose);team.hidden=true;team.style.transform='';holdStill(false);body.classList.remove('team-flying');teamOpen=false;teamBusy=false;$('#team-link').focus({preventScroll:true})}
 $('#team-link').addEventListener('click',e=>{e.preventDefault();openTeam()});
 $('#team-close').addEventListener('click',()=>closeTeam());
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!team.hidden){e.preventDefault();closeTeam()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&teamOpen){e.preventDefault();closeTeam()}});
 addEventListener('popstate',()=>{if(location.hash==='#team')openTeam(false);else closeTeam(true)});
-if(location.hash==='#team')openTeam(false);
+if(location.hash==='#team')setTimeout(()=>openTeam(false),300);
 
 // A tap on the rabbit takes the logo through to the disc.
 $('#hole-top').addEventListener('click',e=>{if(!e.target.closest('.opaque-rabbit'))return;const p=sy()/range();
@@ -289,17 +323,26 @@ if(!reduced){text=FLOW==='around'?null:holeText();if(text){body.classList.add('j
   content=FLOW==='over'?null:contentHole();if(content){body.classList.add('gl-content');content.layout()}}
 addEventListener('resize',()=>{layout();content?.layout()});
 const glCanvases=[$('#hole-gl'),$('#content-gl')].filter(Boolean);
-if(DOOR){
-  // Open on the first screen, the screen above out of sight.
-  if('scrollRestoration' in history)history.scrollRestoration='manual';scrollTo(0,TOP());
-  const beyond=mountBeyond($('#beyond'),{onOut:()=>{scrollTo(0,TOP())}});
-  mountDoorVideo(aboveEl,{reduced,onEnter:done=>beyond.enter(done)});
+if(DOOR){if('scrollRestoration' in history)history.scrollRestoration='manual';scrollTo(0,TOP())}
+// Behind the door, and down the hole: the black rooms (beyond-rooms.js), where the page has them.
+// Out of the last room into the light we are back on the first screen.
+const beyond=$('#beyond')?mountBeyond($('#beyond'),{onOut:()=>{holdStill(false);scrollTo(0,TOP())}}):null;
+if(DOOR)mountDoorVideo(aboveEl,{reduced,onEnter:done=>beyond.enter(done)});
+// Down the hole: once the disc has clicked in, a click on it takes the camera into it until it
+// is all the window, black, and we are in the rooms. Leaving them comes back out of the disc.
+if(beyond){
+  const onDisc=e=>!teamOpen&&!lookOff&&sy()/range()>=B&&Math.hypot(e.clientX-hx,e.clientY-hy)<R&&!e.target.closest('a,button,.opaque-rabbit,.team-menu,.beyond');
+  let falling=false;
+  addEventListener('pointermove',e=>{document.documentElement.classList.toggle('over-disc',!falling&&onDisc(e))},{passive:true});
+  addEventListener('click',async e=>{if(falling||!onDisc(e))return;e.preventDefault();falling=true;document.documentElement.classList.remove('over-disc');holdStill(true);
+    await run(0,1,reduced?0:1100,k=>{const sc=Math.pow(42,k*k*k);setCam(sc,(1-sc)*hx,(1-sc)*hy)});
+    beyond.enter(()=>{holdStill(false);falling=false},'You went down<br>the rabbit hole.')});
 }
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const dy=scrollY-lastY;lastY=scrollY;vel+=((dt?dy/dt:0)-vel)*(1-Math.exp(-dt*8));
   // Looking up: the fixed layers go down with the page.
-  if(DOOR){const off=Math.max(0,TOP()-scrollY);if(off!==lookOff){lookOff=off;for(const c of glCanvases)c.style.transform=off?`translateY(${off}px)`:'';
+  if(DOOR){const off=Math.max(0,TOP()-scrollY);if(off!==lookOff){lookOff=off;placeCanvases();
       aboveEl.classList.toggle('shown',off>0);aboveEl.classList.toggle('drawable',off>=TOP()-2);body.classList.toggle('looking-up',off>0)}}
   const p=clamp(sy()/range()),past=p>=B;
   if(past&&!wasPast&&!reduced)clickAt=now;wasPast=past;

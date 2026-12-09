@@ -395,3 +395,11 @@ stands in the middle of the window. With more than half of it uncovered, a click
 point becomes the window and we are back on the first screen. Pulling back at the first room, Esc
 or "back through the door" leave by the door. On a phone the header drops "Say hello" so the name
 stays on one line (all 07.3 versions).
+- **Sixth pass (9 Dec).** *Our Team* is reached as on the client's site: the whole page is one
+  plane, the team page lies far up and to the right on it (143vmax along the diagonal), and the
+  camera travels there in 1.5s, drawing back to 0.7 of the size halfway (their curve); Return goes
+  back the same way. All 07.3 versions. In 07.3d and 07.3e, once the disc has clicked in, a click
+  on it takes the camera down into it until it is all black, and the rooms begin ("You went down
+  the rabbit hole."); 07.3d has the rooms too now. The lens of the *around* versions reaches about
+  27% less far (r = r' − E^2.1/r'^1.1 instead of E²/r'), and in the versions where the first line
+  is drawn into the hole its pull and swirl stay closer to the hole and run over a longer scroll.
