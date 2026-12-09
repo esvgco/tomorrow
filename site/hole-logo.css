@@ -1,0 +1,61 @@
+/* 07.3: the hole, starting from the full logo. On top of hole.css.
+   The rabbit is opaque now (white inside its outline) and is drawn over the disc, not
+   blended with it: over the disc it used to go black wherever it was transparent. */
+.hole-logo{--ink:#080808;--grey:#8a8a8a}
+
+/* The rabbit, above everything that is blended, turning with the disc. */
+.hole-top{position:fixed;inset:0;z-index:22;pointer-events:none;background:none;border:0;padding:0;margin:0;cursor:default}
+.hole-top .hole-spin{will-change:transform}
+.opaque-rabbit{position:absolute;color:var(--ink);mix-blend-mode:normal;pointer-events:auto;cursor:pointer}
+.opaque-rabbit .rabbit-fill{position:absolute;inset:0;width:100%;height:100%}
+.opaque-rabbit svg{position:relative}
+.hole-logo .hole-top:focus-visible{outline:none}
+.hole-logo .hole-top:focus-visible .opaque-rabbit{outline:1px solid;outline-offset:8px}
+
+/* The logo's own hole, and the plain ellipse it becomes, then the disc (difference: white
+   reads black on paper and turns the text under it white). */
+/* The logo's hole is drawn plainly over the disc (not blended), on a white backing the size of
+   the hole, so the light lines across it stay white; it fades to show the ellipse beneath. */
+.logo-hole{position:absolute;left:0;top:0;overflow:visible;fill:var(--ink);will-change:transform,opacity;pointer-events:none}
+.logo-hole ellipse{fill:#fff}
+.hole-stage,.hole-top{transform-origin:0 0;will-change:transform}
+.morph-disc{left:0;top:0;width:0;height:0;will-change:transform,width,height,opacity}
+
+/* Our Team, at the top right of every screen. */
+.team-link{position:fixed;top:26px;right:var(--gutter);z-index:40;font:13px/1.4 var(--sans);letter-spacing:-.01em;color:var(--ink);mix-blend-mode:difference;color:#fff}
+.team-link:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* The first screen: the logo, the line, and a cue. */
+.hole-logo .hole-sentence{font-size:var(--sentence-size,34px);letter-spacing:-.025em}
+.hole-cue{position:absolute;left:50%;top:calc(100svh - 64px);transform:translateX(-50%);font:16px var(--sans);color:var(--ink);padding:8px;opacity:.7;transition:opacity .3s}
+.hole-cue:hover{opacity:1}
+.hole-logo.past-logo .hole-cue{opacity:0;pointer-events:none}
+
+/* The screens: one centred column, as in the copy deck. */
+.hole-logo .copy-screen{max-width:none;text-align:center;padding:24vh var(--gutter) 16vh}
+.hole-logo .copy-screen .eyebrow{font:13px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--grey);margin:0 0 22px}
+.hole-logo .copy-screen h2{font-size:clamp(34px,4.2vw,58px);line-height:1.08;letter-spacing:-.035em;margin:0 auto 44px;max-width:22em}
+.copy-lead,.copy-close,.copy-text{font:400 clamp(18px,1.45vw,21px)/1.45 var(--sans);letter-spacing:-.01em;max-width:32em;margin:0 auto 26px;color:var(--ink)}
+.copy-lead{font-weight:600}
+.copy-body{font:400 clamp(17px,1.35vw,20px)/1.5 var(--sans);letter-spacing:-.005em;max-width:33em;margin:0 auto 18px;color:var(--grey)}
+.copy-close{margin-top:34px}
+.copy-list{list-style:none;padding:0;margin:44px auto 0;max-width:33em}
+.copy-list li{margin:0 0 34px}
+.copy-list h3{font:600 clamp(17px,1.35vw,20px)/1.4 var(--sans);letter-spacing:-.01em;margin:0 0 6px;color:var(--ink)}
+.copy-list p{font:400 clamp(16px,1.3vw,19px)/1.5 var(--sans);color:var(--grey);margin:0}
+.hole-logo .hole-end{padding-top:40vh;min-height:90vh}
+.hole-logo .hole-end h2{font-size:clamp(30px,3.6vw,52px)}
+.hole-logo .hole-mail{font:16px var(--sans);border-bottom:1px solid}
+
+/* Our Team: a page over the page. */
+.team-menu{position:fixed;inset:0;z-index:60;background:#fff;overflow:auto;overscroll-behavior:contain;text-align:center;padding:16vh var(--gutter) 12vh}
+.team-menu[hidden]{display:none}
+.team-menu h2{font-size:clamp(30px,3.2vw,46px);letter-spacing:-.035em;margin:0 0 40px}
+.team-close{position:fixed;top:22px;left:var(--gutter);font:13px var(--sans);padding:6px 0;color:var(--ink)}
+.team-close:hover{text-decoration:underline;text-underline-offset:4px}
+.team-open .team-link{visibility:hidden}
+
+@media(max-width:650px){
+  .team-link{top:20px}
+  .hole-logo .copy-screen{padding-top:18vh}
+}

@@ -309,3 +309,27 @@ Publisher and Grow converted to woff2); the full trial packages stay in the repo
   the older `door-ink.js` is unchanged for the other walls).
 - The video's square background never shows: each frame is cut to the round of the tail.
 - The lowest 17% of the window still scrolls on a phone instead of rubbing.
+
+## 07.3 — The hole, from the logo (`/hole-logo.html`, 9 Dec)
+
+After the client's notes on 07 (`/hole.html`, their favourite). Script `js/experiments/hole-logo.js`,
+styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
+
+- **Starts as the full logo.** The rabbit over its own drawn hole, larger and in the middle of the
+  first screen. By scroll, in stages: (1, 0–14% of the range) the logo settles to where the disc
+  will be and its drawn hole gives way to a plain ellipse of the same size; (2, to 38%) the
+  ellipse opens into a circle, growing down under the rabbit until its chin sits on the edge;
+  (3, at 38%) it clicks in (a small dip) and starts turning like a record, as in 07. Scrolling
+  back above the click turns the rabbit upright first. A tap on the rabbit scrolls to the click.
+  The rabbit's size and place never change; only the hole does.
+- **Opaque rabbit.** The rabbit is white inside its outline wherever it is over the hole (the
+  white is clipped to the current ellipse or disc). Its inside is found once in the browser:
+  the outline is drawn into a canvas and flood-filled from the border. Elsewhere it stays an
+  outline, so text scrolling under it can still be read.
+- **Copy** from the Figma copy deck (Tomorrow Company — IN, node 145-192): hero line "A home for
+  ideas worth building." (it bends round the disc as the sentence did in 07); About Us;
+  01 / What Becomes Possible; 02 / In the Making with the three projects; the ending; "Our Team"
+  at the top right of every screen opens the three bios (Cyan Banister, Stephen Hamel, Kasey
+  Kirkham) over the page, with ← Return, Esc or Back to close. The About Us copy follows the
+  landing page staging site (the.tomorrowcompany.com) as the client asked; their PR team's draft
+  is still to come.
