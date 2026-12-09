@@ -71,9 +71,8 @@
 
 /* The header, as in 07: the name, today and the time, the screens. Above the canvases. */
 .hole-logo .hole-header{z-index:40}
-.hole-logo .hole-header .wordmark{font:300 15px/1.05 var(--sans);letter-spacing:-.04em;max-width:none}
+.hole-logo .hole-header .wordmark{font:inherit;letter-spacing:inherit;max-width:none;white-space:nowrap}
 .hole-logo .hole-header,.hole-logo .hole-header a{font-family:var(--mono)}
-.hole-logo .hole-header .wordmark{font-family:var(--sans)}
 .hole-logo .date-block{gap:14px}
 .team-open .hole-header{visibility:hidden}
 

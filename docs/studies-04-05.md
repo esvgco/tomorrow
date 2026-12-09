@@ -372,3 +372,9 @@ styles `hole-logo.css` on top of `hole.css`. 07 itself is unchanged.
 - **07.3d** (`hole-logo-classic.html`): *around*, laid out as 07 itself — a small line on the
   first screen; large headings set left with the text in a column; the projects as a table
   (number, title and text, field); a large ending.
+- **Fifth pass (9 Dec).** Header name on one line, in the header's own face. The logo settles more
+  slowly, drifting with the first line (stage 1 to 20% of the range, the click at 36%). *Into*:
+  everything goes in at one point, the edge of the hole under the rabbit's head, which turns with
+  the rabbit; on the way each point swings round to it; what is in fades, and the seam opposite
+  the rabbit (where the page parts to go round both ways) is not drawn. *Over*: the rabbit and its
+  white are over everything, as in the other versions.
