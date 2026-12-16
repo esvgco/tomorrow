@@ -499,13 +499,24 @@ function heroLetters(mode){
 // A click on the hole: the clock stops, the rabbit goes down into the hole (towards its middle,
 // smaller as it goes), the camera follows it in until the hole is the whole window; then the
 // eyes open on the room (burrow-light.js). Leaving it, they close, and open again on the page.
-const burrow=V8==='a'&&$('#burrow')?mountBurrow($('#burrow'),{reduced,onPick:go=>{
+const burrow=V8==='a'&&$('#burrow')?mountBurrow($('#burrow'),{reduced,rabbits:body.dataset.rabbits?{bbox:[bb.x,bb.y,bb.width,bb.height]}:null,onPick:go=>{
   const at=go==='exit'?null:document.getElementById(go);if(at)scrollTo({top:at.offsetTop,behavior:'instant'})}}):null;
 async function rabbitIn(){
   holdStill(true);
+  if(body.dataset.dive==='jump'){
+    // 08A.3: the rabbit goes first, plainly: a little hop up off the rim, a turn head first
+    // toward the middle of the hole, and down into it, smaller and smaller, gone. The hole gives
+    // a small pulse as it takes it in; then, a beat later, we follow.
+    const toMid=R+FACE*rh*.5;
+    await run(0,1,reduced?0:260,k=>{const e=ease(k);rabbitHost.style.transform=`translateY(${(-e*R*.32).toFixed(1)}px)`});
+    await run(0,1,reduced?0:820,k=>{const e=k*k*(3-2*k),arc=-R*.32*(1-e);
+      rabbitHost.style.transformOrigin='50% 70%';rabbitHost.style.transform=`translateY(${(arc+e*toMid).toFixed(1)}px) rotate(${(e*180).toFixed(1)}deg) scale(${(1-.92*e*e).toFixed(3)})`;
+      rabbitHost.style.opacity=(1-ease(clamp((k-.75)/.25))).toFixed(3)});
+    clickAt=performance.now();await new Promise(r=>setTimeout(r,reduced?0:380));
+  }else
   await run(0,1,reduced?0:800,k=>{const e=ease(k);rabbitHost.style.transform=`translateY(${(e*(R*.2+FACE*rh)).toFixed(1)}px) scale(${(1-.82*e).toFixed(3)})`;rabbitHost.style.opacity=(1-ease(clamp((k-.6)/.4))).toFixed(3)});
   await run(0,1,reduced?0:900,k=>{const sc=Math.pow(42,k*k*k);setCam(sc,(1-sc)*hx,(1-sc)*hy)});
-  await burrow.open(()=>{holdStill(false);rabbitHost.style.transform='';rabbitHost.style.opacity=''});
+  await burrow.open(()=>{holdStill(false);rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin=''});
 }
 
 // ---------- 08b: through a tunnel of light, to Projects ----------

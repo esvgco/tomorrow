@@ -74,3 +74,12 @@ html.in-burrow{overflow:hidden}
 @media(max-width:650px){
   .burrow-room a{font-size:40px;transform:translate(-50%,-50%) rotateY(calc(var(--a) * .42)) rotateX(calc(var(--b) * 2.3)) translateZ(-460px)}
 }
+
+/* 08A.2, 08A.3: rabbits' heads on the walls all round the links, the colour of the dark until the
+   torch falls on them; then black outlines on the light. */
+.burrow-room .bun{position:absolute;left:50%;top:50%;overflow:visible;fill:#050505;pointer-events:none;backface-visibility:hidden;
+  transform:translate(-50%,-50%) rotateY(var(--a)) rotateX(var(--b)) translateZ(-560px) rotate(var(--t))}
+.burrow-room.lit .bun{fill:#1d1a15}
+@media(max-width:650px){
+  .burrow-room .bun{transform:translate(-50%,-50%) rotateY(calc(var(--a) * .42)) rotateX(calc(var(--b) * 2.3)) translateZ(-460px) rotate(var(--t)) scale(.7)}
+}

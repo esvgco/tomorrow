@@ -460,3 +460,12 @@ jump clear and stay at the left and right margins. A click on the hole goes thro
 (rings of warm light going by, then all light) to Projects. Header: a countdown to tomorrow (local
 midnight). Projects: a small rabbit (the logo's head, no hole) with a dotted path to each project's
 number; the one under the pointer is drawn whole.
+
+**08A.2** (`hole-8a-rabbits.html`, `data-rabbits`): the dark room is full of rabbits' heads, the
+logo's (`<use href="#tc-bun">`), black outlines only: about 130 on the same sphere as the links, all
+round them (a clear field round each link) and on past the window's edges, denser toward the middle
+of the view, never on top of one another. In the dark they are exactly the colour of the dark; only
+the torch shows them. **08A.3** (`hole-8a-dive.html`, also `data-dive="jump"`): the same room, and on
+the way in the rabbit plainly goes first: a hop up off the rim, a turn head first, down into the
+middle of the hole, smaller and gone; the hole pulses as it takes it, and a beat later the camera
+follows.

@@ -6,7 +6,29 @@
 //
 // The room is drawn twice, the same: once dim (white at a few percent on black, and that one is
 // what takes the clicks), and once lit (dark on light), shown only inside the torch's circle.
-export function mountBurrow(el,{reduced=false,onPick=()=>{}}={}){
+// rabbits: {bbox:[x,y,w,h]} of the logo's head (#tc-bun on the page) to fill the room with
+// rabbits' heads (08A.2, 08A.3): black outlines only, on the same walls as the links, all round
+// them and on past the edges of the window. In the dark they are the colour of the dark; only
+// the torch shows them.
+function addRabbits(room,[bx,by,bw,bh]){
+  const links=[...room.querySelectorAll('a')].map(a=>[parseFloat(a.style.getPropertyValue('--a')),parseFloat(a.style.getPropertyValue('--b'))]);
+  const NS='http://www.w3.org/2000/svg',rnd=(n=>()=>{n=(n*16807)%2147483647;return n/2147483647})(7);
+  let made=0,tries=0;const placed=[];
+  while(made<130&&tries<4000){tries++;
+    // Denser toward the middle of the view, thinning out past its edges.
+    const u=rnd()*2-1,v=rnd()*2-1,a=Math.sign(u)*Math.pow(Math.abs(u),1.35)*80,b=Math.sign(v)*Math.pow(Math.abs(v),1.2)*40;
+    // Not over a link: a clear field round each, wider across than up and down.
+    if(links.some(([la,lb])=>Math.hypot((a-la)/1.9,b-lb)<12))continue;
+    // Not on top of another rabbit either.
+    if(placed.some(([pa,pb])=>Math.hypot((a-pa)*.8,b-pb)<7.5))continue;placed.push([a,b]);
+    const h=70+rnd()*110,tilt=(rnd()*2-1)*14,svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox',`${bx} ${by} ${bw} ${bh}`);svg.setAttribute('class','bun');svg.setAttribute('aria-hidden','true');
+    const use=document.createElementNS(NS,'use');use.setAttribute('href','#tc-bun');svg.append(use);
+    svg.style.cssText=`--a:${a.toFixed(1)}deg;--b:${b.toFixed(1)}deg;--t:${tilt.toFixed(1)}deg;height:${h.toFixed(0)}px;width:${(h*bw/bh).toFixed(0)}px`;
+    room.prepend(svg);made++}
+}
+export function mountBurrow(el,{reduced=false,onPick=()=>{},rabbits=null}={}){
+  if(rabbits)addRabbits(el.querySelector('.burrow-room'),rabbits.bbox);
   const dim=el.querySelector('.burrow-room'),lit=dim.cloneNode(true);lit.classList.add('lit');lit.setAttribute('aria-hidden','true');
   lit.querySelectorAll('a,button').forEach(a=>{a.tabIndex=-1});
   const litWrap=document.createElement('div');litWrap.className='burrow-light';litWrap.append(lit);dim.after(litWrap);
