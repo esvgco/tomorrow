@@ -39,7 +39,7 @@ let lookOff=0,cam='';
 let holeCy=0,holeOpen=0;
 const sentence=$('#hole-sentence'),spin=$('#hole-spin'),rabbitHost=$('#hole-rabbit'),disc=$('#morph-disc'),logoHole=$('#logo-hole');
 const A=.2,B=.36,RANGE=1.55;     // stage ends, as shares of the scroll range; the range in window heights
-let iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=150,size=34,angle=0,omega=0,vel=0,lastY=scrollY,last=performance.now(),clickAt=-1e9,wasPast=false;
+let clickWall=0,iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=150,size=34,angle=0,omega=0,vel=0,lastY=scrollY,last=performance.now(),clickAt=-1e9,wasPast=false;
 
 // ---------- The rabbit: the mark's head, with a white inside ----------
 rabbitHost.innerHTML=MARK_SVG;
@@ -277,7 +277,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float o=.3/
   if(clock)clock.textContent=d.toLocaleTimeString('en-GB',{hour12:false});
   // 08b: how long until tomorrow (local midnight).
   const until=$('#hd-until');if(until){const m=new Date(d);m.setHours(24,0,0,0);const left=Math.max(0,Math.floor((m-d)/1000)),pad=n=>String(n).padStart(2,'0');
-    until.textContent=`Tomorrow in ${pad(Math.floor(left/3600))}:${pad(Math.floor(left/60)%60)}:${pad(left%60)}`}};tick();setInterval(tick,1000)}
+    until.textContent=`Tomorrow in ${pad(Math.floor(left/3600))}:${pad(Math.floor(left/60)%60)}:${pad(left%60)}`}};tick();const next=()=>setTimeout(()=>{tick();next()},1000-Date.now()%1000+5);next()}
 // The header's links to the screens scroll there smoothly.
 for(const a of document.querySelectorAll('.hole-header a[href^="#"]:not(#team-link)'))a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:a.getAttribute('href')==='#beginning'?TOP():t.offsetTop,behavior:reduced?'instant':'smooth'})});
 
@@ -474,6 +474,12 @@ function heroLetters(mode){
   const labels=mode==='escape'?[0,1].map(i=>{const t=document.createElement('span');t.className='runaway '+(i?'right':'left');layer.append(t);return {el:t,text:RUN[i],shown:'',from:0,t0:0}}):[];
   let pairKey='beginning';
   const G=()=>Math.max(24,iw*.05);
+  // Where the runaways stay: on the line of the hole's middle (following it as it recedes). On a
+  // desktop at the margins; on a phone right beside the hole, either side of it.
+  const PHONE=()=>iw<650,GAP=()=>Math.max(10,iw*.03);let labelScale=.78;
+  function spot(side,ww){const [g,up]=receded(),y=hy+up,r=R*g;
+    if(!PHONE())return {cx:side<0?G()+ww/2:iw-G()-ww/2,y,edge:G()};
+    return {cx:side<0?hx-r-GAP()-ww/2:hx+r+GAP()+ww/2,y,edge:side<0?iw-(hx-r-GAP()):hx+r+GAP()}}
   const GLYPHS='abcdefghijklmnopqrstuvwxyz';
   function rewrite(now){for(const lb of labels){if(lb.shown===lb.text&&!lb.busy)continue;
       // Letter by letter from the left, each going through a few random letters first.
@@ -482,7 +488,10 @@ function heroLetters(mode){
       if(k>=.85+.25){out=lb.text;lb.busy=false}lb.el.textContent=out;lb.shown=out}}
   function lay(){
     for(const c of [...layer.children])if(!c.classList.contains('runaway'))c.remove();L=[];const cs=getComputedStyle(sentence);layer.style.font=cs.font;layer.style.letterSpacing=cs.letterSpacing;
-    for(const lb of labels){lb.el.style.fontSize=(parseFloat(cs.fontSize)*.78).toFixed(1)+'px'}
+    // On a phone the words must fit between the hole and the edge: the longest of them sets the size.
+    labelScale=.78;if(labels.length&&PHONE()){const c=document.createElement('canvas').getContext('2d');c.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const wmax=Math.max(...Object.values(PAIRS).flat().map(t=>c.measureText(t).width+parseFloat(cs.letterSpacing||0)*t.length)),room=hx-R-GAP()-10;labelScale=Math.min(.78,room/wmax)}
+    for(const lb of labels){lb.el.style.fontSize=(parseFloat(cs.fontSize)*labelScale).toFixed(1)+'px'}
     const probe=sentence.cloneNode(false);probe.removeAttribute('id');probe.style.cssText='opacity:0;pointer-events:none;top:0;left:50%;transform:translate(-50%,0)';
     sentence.after(probe);const words=sentence.textContent.trim().split(/\s+/);
     words.forEach((w,wi)=>{const ws=document.createElement('span');ws.style.whiteSpace='nowrap';for(const ch of w){const s=document.createElement('span');s.textContent=ch;ws.append(s)}probe.append(ws);if(wi<words.length-1)probe.append(' ')});
@@ -496,8 +505,9 @@ function heroLetters(mode){
     const s0=heroStart(),s1=heroEnd(),y=sy(),q=clamp((y-s0)/(s1-s0)),ty=heroY(mode==='emerge')+lookOff,hold=y>=s0;
     // The runaways: once all of them have got away they are the labels at the margins.
     const settled=labels.length&&hold&&q>=.95;
-    for(const lb of labels){const left=lb.el.classList.contains('left');lb.el.style.opacity=settled?'1':'0';
-      lb.el.style.top=(hy+R*(left?-.1:.7)).toFixed(1)+'px';lb.el.style[left?'left':'right']=G().toFixed(1)+'px'}
+    for(const lb of labels){const left=lb.el.classList.contains('left'),sp=spot(left?-1:1,0);lb.el.style.opacity=settled?'1':'0';lb.el.style.top=sp.y.toFixed(1)+'px';
+      if(PHONE()){lb.el.style.left=left?'auto':sp.edge.toFixed(1)+'px';lb.el.style.right=left?sp.edge.toFixed(1)+'px':'auto'}
+      else{lb.el.style.left=left?sp.edge.toFixed(1)+'px':'auto';lb.el.style.right=left?'auto':sp.edge.toFixed(1)+'px'}}
     if(settled){let key='beginning';for(const id of ['about','possibility','projects','contact']){const sct=document.getElementById(id);if(sct&&sct.getBoundingClientRect().top<ih*.55)key=id}
       if(key!==pairKey){pairKey=key;const now=performance.now();labels.forEach((lb,i)=>{lb.old=lb.shown||lb.text;lb.text=PAIRS[key][i];lb.t0=now;lb.busy=true})}
       rewrite(performance.now());if(!labels[0].shown){labels.forEach(lb=>{lb.el.textContent=lb.text;lb.shown=lb.text})}}
@@ -512,8 +522,8 @@ function heroLetters(mode){
       }else if(mode==='escape'&&l.run&&hold){
         // Getting away: drawn a little toward the hole, then out in an arc to the side, where it stays.
         // The first runaway goes to the left margin, the second to the right, each a word whole.
-        const pull=ease(clamp(f*2.2))*.25,away=ease(clamp((f-.35)/.65)),side=l.side,m=G()+l.ww*.39,cxw=side<0?m:iw-m,tx=cxw+(l.x-l.wx)*.78,tyy=hy+R*(side<0?-.1:.7);
-        const px=fx+(hx-fx)*pull,py=fy+(hy-fy)*pull;x=px+(tx-px)*away;yy=py+(tyy-py)*away-Math.sin(Math.PI*away)*R*1.3;sc=1-.22*away;
+        const pull=ease(clamp(f*2.2))*.25,away=ease(clamp((f-.35)/.65)),side=l.side,sp=spot(side,l.ww*labelScale),tx=sp.cx+(l.x-l.wx)*labelScale,tyy=sp.y;
+        const px=fx+(hx-fx)*pull,py=fy+(hy-fy)*pull;x=px+(tx-px)*away;yy=py+(tyy-py)*away-Math.sin(Math.PI*away)*R*1.3;sc=1-(1-labelScale)*away;
       }else if(hold){
         // Into the hole, straight, as into depth: smaller as it goes down.
         x=fx+(hx-fx)*e;yy=fy+(hy-fy)*e;sc=Math.pow(1-e,1.6);o=1-ease(clamp((f-.75)/.25))}
@@ -667,12 +677,13 @@ function frame(now){
   const p=clamp(sy()/range()),past=p>=B;
   if(discHit){const on=past&&!lookOff&&!teamOpen&&!falling;if(on!==discHit.classList.contains('on'))discHit.classList.toggle('on',on);
     const [gg,gu]=receded(),gR=R*gg,cyH=hy+gu,st=`${hx-gR}px,${cyH-gR}px,${2*gR}px`;if(discHit.dataset.at!==st){discHit.dataset.at=st;Object.assign(discHit.style,{left:hx-gR+'px',top:cyH-gR+'px',width:2*gR+'px',height:2*gR+'px'})}}
-  if(past&&!wasPast&&!reduced)clickAt=now;wasPast=past;
+  if(past&&!wasPast&&!reduced){clickAt=now;clickWall=Date.now()/1000}wasPast=past;
   body.classList.toggle('past-logo',p>.02);
   if(V8==='b')recede=clamp((sy()-heroEnd())/(ih*.6));
   if(V8&&past&&!reduced){
     // 08: the hand of a clock. One step of 6° a second, each step quick and soft, then still.
-    const t=Math.max(0,(now-clickAt)/1000-.4),whole=Math.floor(t),part=ease(clamp((t-whole)/.22));angle=6*(whole+part);omega=0;
+    // On the seconds of the real clock (the header's too): it steps as each second turns over.
+    const w=Date.now()/1000,steps=Math.floor(w)-Math.floor(clickWall),part=ease(clamp((w-Math.floor(w))/.22));angle=steps>=1?6*(steps-1+part):0;omega=0;
   }else if(past&&!reduced){
     // Turning, like a record: 14°/s on its own once it has clicked in, faster while scrolling
     // down, a little backwards while scrolling up.

@@ -495,3 +495,5 @@ today / tomorrow.
 - 08B.1–3: the click on the hole no longer runs a tunnel of light. The text fades, the camera flies into the hole's black, and an iris opens onto a white page of sections (About Us, What Becomes Possible, In the Making, Our Team, Contact). A button fades it and lands on that section (Our Team opens the bios); "Back" or Escape returns.
 - 08A–08A.4: the rabbit is no longer scaled down on its way in; it slides down and is hidden by the hole's rim (a mask). The text fades instead of flying off.
 - 08A.5 `hole-8a-rabbits-white.html`: 08A.2's room of rabbits on white (`data-room="white"`, `mountBurrow(...,{light:true})`): heads filled white as the logo's, links black, no torch, no eyelids; in through the black (iris), out toward the link through the black onto the page.
+- 08A/08B: the rabbit's clock hand steps on the real clock's seconds (Date), as does the header clock/countdown (timer aligned to the second).
+- 08B.3: the runaway words sit on the line of the hole's middle and follow it as it recedes; desktop at the margins, phone right beside the hole (size fitted to the longest pair word).
