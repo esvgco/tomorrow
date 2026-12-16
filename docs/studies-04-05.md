@@ -498,3 +498,4 @@ today / tomorrow.
 - 08A/08B: the rabbit's clock hand steps on the real clock's seconds (Date), as does the header clock/countdown (timer aligned to the second).
 - 08B.3: the runaway words sit on the line of the hole's middle and follow it as it recedes; desktop at the margins, phone right beside the hole (size fitted to the longest pair word).
 - 08A.4: text over the hole is grey instead of inverted white: a disc over the text (`.hole-dim`, `data-dim`), turning with the rabbit, `mix-blend-mode:darken` with #8a8a8a, the rabbit's fill cut out of it by mask (circle minus rabbit-fill.png).
+- All 08 pages: Kasey Kirkham removed from Our Team (two bios now).
