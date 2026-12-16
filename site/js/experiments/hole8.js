@@ -86,6 +86,11 @@ function layout(){
 // 08b: as the hole goes back it also goes up, so that, small, it is not left far below the top:
 // [its scale, how far its middle has moved up]. The rabbit's ears end just under the header.
 function receded(){const e=ease(recede),g=1-.58*e,cyT=(iw<650?56:68)+g*(R+FACE*rh);return [g,(cyT-hy)*e]}
+// 08A.4: the text over the hole is grey, not white. A disc over everything, the hole's size and
+// turning with the rabbit, darkens to grey: the black of the hole stays black, the (inverted,
+// white) text on it goes grey. The rabbit's own white is cut out of the disc.
+const dim=body.dataset.dim?(()=>{const d=document.createElement('div');d.className='hole-dim';d.setAttribute('aria-hidden','true');d.innerHTML='<span class="hole-spin"><i></i></span>';document.body.append(d);return d})():null;
+let dimOff=false;
 function hole(p,now){
   const f1=ease(clamp(p/A)),f2=ease(clamp((p-A)/(B-A)));
   const W0=hb.width*sc,H0=hb.height*sc,w=W0+(2*R-W0)*f2,h=H0+(2*R-H0)*f2,cy=yLogo+(hy-yLogo)*f2;
@@ -98,6 +103,13 @@ function hole(p,now){
   Object.assign(disc.style,{width:w*s+'px',height:h*s+'px',transform:`translate(${hx-w*s/2}px,${cy-h*s/2}px)`});
   Object.assign(logoHole.style,{width:W0+'px',height:H0+'px',transform:`translate(${hx-W0/2}px,${yLogo-H0/2}px)`,opacity:(1-f1).toFixed(3)});
   holeCy=cy;holeOpen=f2;
+  if(dim){dim.style.transform=tt;dim.hidden=f2<1||dimOff;if(!dim.hidden){const i=dim.firstChild.firstChild,r=(R*s-.6).toFixed(2);
+    Object.assign(i.style,{left:-R*s+'px',top:-R*s+'px',width:2*R*s+'px',height:2*R*s+'px'});
+    const m=`radial-gradient(circle at 50% 50%,#000 ${r}px,transparent ${(+r+.8).toFixed(2)}px)`,png='url(assets/rabbit-fill.png)';
+    if(i.dataset.r!==r){i.dataset.r=r;i.style.webkitMaskImage=i.style.maskImage=`${m},${png}`;
+      // The rabbit's white is cut out of it (it turns with the rabbit), so the rabbit stays white.
+      const pos=`0 0, ${(-rw/2+R*s).toFixed(1)}px ${(-R-FACE*rh+R*s).toFixed(1)}px`,sz=`100% 100%, ${rw.toFixed(1)}px ${rh.toFixed(1)}px`;
+      i.style.webkitMaskPosition=i.style.maskPosition=pos;i.style.webkitMaskSize=i.style.maskSize=sz}}}
   return tick;
 }
 
@@ -552,9 +564,9 @@ function fadeText(to,ms){const from=to?0:1;return run(0,1,ms,k=>{const o=(from+(
 function rabbitSink(d,r){
   const cx=rw/2,cy=R+FACE*rh-d,m=`radial-gradient(circle at ${cx.toFixed(1)}px ${cy.toFixed(1)}px,transparent ${r.toFixed(1)}px,#000 ${(r+1).toFixed(1)}px)`;
   rabbitHost.style.webkitMaskImage=m;rabbitHost.style.maskImage=m;rabbitHost.style.transform=`translateY(${d.toFixed(1)}px)`}
-function rabbitBack(){rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin='';rabbitHost.style.webkitMaskImage='';rabbitHost.style.maskImage=''}
+function rabbitBack(){dimOff=false;rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin='';rabbitHost.style.webkitMaskImage='';rabbitHost.style.maskImage=''}
 async function rabbitIn(){
-  holdStill(true);
+  dimOff=true;holdStill(true);
   // At rest the chin lies over the disc; the mask starts that much smaller than the disc, so
   // nothing is cut until the rabbit moves.
   const r0=R-(1-FACE)*rh-2,all=FACE*rh+(1-FACE)*rh+rh*.15;
@@ -694,7 +706,7 @@ function frame(now){
     omega=0;const home=Math.round(angle/360)*360;angle+=(home-angle)*(1-Math.exp(-dt*7));if(Math.abs(home-angle)<.05)angle=home;
   }
   const tick=hole(p,now);
-  spin.style.transform=`rotate(${angle}deg)`;
+  spin.style.transform=`rotate(${angle}deg)`;if(dim)dim.firstChild.style.transform=spin.style.transform;
   text?.draw();content?.draw();
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

@@ -125,3 +125,8 @@ html.in-sections{overflow:hidden}
 .burrow-space.light .burrow-room a:hover,.burrow-space.light .burrow-room a:focus-visible{color:#111;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.12em}
 .burrow-space.light .bun{fill:#111}
 .burrow-space.light .burrow-hint{color:rgba(0,0,0,.4)}
+
+/* 08A.4: grey text over the hole (hole8.js, dim). */
+.hole-dim{position:fixed;inset:0;z-index:26;pointer-events:none;mix-blend-mode:darken;transform-origin:0 0}
+.hole-dim[hidden]{display:none}
+.hole-dim i{position:absolute;background:#8a8a8a;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mask-composite:subtract;-webkit-mask-composite:source-out}
