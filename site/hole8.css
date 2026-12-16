@@ -100,3 +100,28 @@ html.in-lightroom{overflow:hidden}
 
 /* 08B.3: the two words that got away, at the margins, rewritten for each screen. */
 .hero-letters .runaway{position:absolute;left:auto;transform:translateY(-50%);white-space:nowrap;opacity:0;transition:opacity .3s}
+
+/* 08B: through the hole, the sections as buttons, on white. */
+.sections-page{position:fixed;inset:0;z-index:90;background:#fff;overflow:auto;overscroll-behavior:contain;display:grid;align-items:center}
+.sections-page[hidden]{display:none}
+.sp-inner{width:100%;max-width:1200px;margin:0 auto;padding:12vh var(--gutter) 10vh}
+.sp-inner .eyebrow{font:12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:0 0 28px}
+.sp-links{display:grid;border-bottom:1px solid #aaa}
+.sp-links a{display:grid;grid-template-columns:60px 1fr auto;gap:20px;align-items:baseline;border-top:1px solid #aaa;padding:clamp(16px,2.6vh,26px) 0;color:var(--ink)}
+.sp-links span{font:12px var(--mono)}
+.sp-links strong{font:300 clamp(28px,4.4vw,64px)/1.05 var(--sans);letter-spacing:var(--head-ls);transition:transform .35s}
+.sp-links em{font:400 clamp(20px,2.4vw,34px)/1 var(--sans);font-style:normal;transition:transform .35s}
+.sp-links a:hover strong,.sp-links a:focus-visible strong{transform:translateX(14px)}
+.sp-links a:hover em,.sp-links a:focus-visible em{transform:translate(4px,4px)}
+.sp-links a:focus-visible{outline:none}
+.sp-back{margin-top:32px;font:13px var(--mono);color:var(--ink)}
+.sp-back:hover{text-decoration:underline;text-underline-offset:4px}
+html.in-sections{overflow:hidden}
+@media(max-width:650px){.sp-links a{grid-template-columns:30px 1fr auto;gap:12px}}
+
+/* 08A.5: the rabbits' room on white, through the black. */
+.burrow-space.light{background:#fff}
+.burrow-space.light .burrow-room a{color:#111}
+.burrow-space.light .burrow-room a:hover,.burrow-space.light .burrow-room a:focus-visible{color:#111;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.12em}
+.burrow-space.light .bun{fill:#111}
+.burrow-space.light .burrow-hint{color:rgba(0,0,0,.4)}

@@ -488,3 +488,10 @@ thought out again). In 08B.3 the two words that got away stay at the margins for
 page, and as each screen comes they are rewritten, as if decoded letter by letter through random
 letters, into that screen's pair: ideas / building., curious / human, small / big., people / worlds,
 today / tomorrow.
+
+## 08, revised (16 Dec, later)
+
+- Studies table: round 08 grouped into 08A (client) and 08B (PR); each group states what its versions share, each row only what differs.
+- 08B.1–3: the click on the hole no longer runs a tunnel of light. The text fades, the camera flies into the hole's black, and an iris opens onto a white page of sections (About Us, What Becomes Possible, In the Making, Our Team, Contact). A button fades it and lands on that section (Our Team opens the bios); "Back" or Escape returns.
+- 08A–08A.4: the rabbit is no longer scaled down on its way in; it slides down and is hidden by the hole's rim (a mask). The text fades instead of flying off.
+- 08A.5 `hole-8a-rabbits-white.html`: 08A.2's room of rabbits on white (`data-room="white"`, `mountBurrow(...,{light:true})`): heads filled white as the logo's, links black, no torch, no eyelids; in through the black (iris), out toward the link through the black onto the page.

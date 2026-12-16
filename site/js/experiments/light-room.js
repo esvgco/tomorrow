@@ -8,7 +8,7 @@
 // all black, and then the same circle of light opening onto the page.
 import {clamp,ease} from './shared.js';
 // The black, and a circle of light opening in it from the middle, or closing.
-function iris(z,from,to,ms,reduced){
+export function iris(z,from,to,ms,reduced){
   const el=document.createElement('div');el.className='lr-iris';el.style.zIndex=z;document.body.append(el);
   const R=Math.hypot(innerWidth,innerHeight)/2+4;
   return new Promise(res=>{if(reduced){el.remove();res();return}const t0=performance.now();

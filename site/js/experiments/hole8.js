@@ -3,7 +3,7 @@ import {MARK_SVG} from '../mark.js';
 import {mountDoorVideo} from './door-video.js';
 import {mountBeyond} from './beyond-rooms.js';
 import {mountBurrow} from './burrow-light.js';
-import {mountLightRoom} from './light-room.js';
+import {mountLightRoom,iris} from './light-room.js';
 // Studies 08 (after the notes of 16 Dec), on the machinery of 07.3 (hole-logo.js, kept as it was).
 // body data-v8:
 //   a  the client's line (hole-8a.html). It opens on the logo, which becomes the rabbit going round
@@ -530,39 +530,58 @@ function heroLetters(mode){
 // 08A.4: out the other side into a light room (light-room.js) instead of the dark one.
 const lightRoom=V8==='a'&&$('#lightroom')?mountLightRoom($('#lightroom'),{reduced,holeBox:[hb.x,hb.y,hb.width,hb.height],onPick:go=>{
   const at=go==='exit'?null:document.getElementById(go);if(at)scrollTo({top:at.offsetTop,behavior:'instant'})}}):null;
-const burrow=V8==='a'&&$('#burrow')?mountBurrow($('#burrow'),{reduced,rabbits:body.dataset.rabbits?{bbox:[bb.x,bb.y,bb.width,bb.height]}:null,onPick:go=>{
+const burrow=V8==='a'&&$('#burrow')?mountBurrow($('#burrow'),{reduced,rabbits:body.dataset.rabbits?{bbox:[bb.x,bb.y,bb.width,bb.height]}:null,light:body.dataset.room==='white',onPick:go=>{
   const at=go==='exit'?null:document.getElementById(go);if(at)scrollTo({top:at.offsetTop,behavior:'instant'})}}):null;
+// The text does not fly in with the camera: it fades first, and comes back when we come out.
+const textLayers=()=>[document.querySelector('main'),$('#hole-gl'),$('#content-gl'),$('.hero-letters'),$('.hole-header')].filter(Boolean);
+function fadeText(to,ms){const from=to?0:1;return run(0,1,ms,k=>{const o=(from+(to-from)*ease(k)).toFixed(3);for(const el of textLayers())el.style.opacity=to===1&&k>=1?'':o})}
+// The rabbit goes into the hole without getting smaller: it slides in and is hidden by the hole's
+// edge, as by the rim of a real hole. The part of it inside the disc is masked out, the mask a
+// circle as big as the disc, in the rabbit's own box (it turns with the rabbit, as the disc is
+// round about the point it turns on).
+function rabbitSink(d,r){
+  const cx=rw/2,cy=R+FACE*rh-d,m=`radial-gradient(circle at ${cx.toFixed(1)}px ${cy.toFixed(1)}px,transparent ${r.toFixed(1)}px,#000 ${(r+1).toFixed(1)}px)`;
+  rabbitHost.style.webkitMaskImage=m;rabbitHost.style.maskImage=m;rabbitHost.style.transform=`translateY(${d.toFixed(1)}px)`}
+function rabbitBack(){rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin='';rabbitHost.style.webkitMaskImage='';rabbitHost.style.maskImage=''}
 async function rabbitIn(){
   holdStill(true);
+  // At rest the chin lies over the disc; the mask starts that much smaller than the disc, so
+  // nothing is cut until the rabbit moves.
+  const r0=R-(1-FACE)*rh-2,all=FACE*rh+(1-FACE)*rh+rh*.15;
+  const fade=fadeText(0,reduced?0:420);
   if(body.dataset.dive==='jump'){
-    // 08A.3: the rabbit goes first, plainly: a little hop up off the rim, a turn head first
-    // toward the middle of the hole, and down into it, smaller and smaller, gone. The hole gives
-    // a small pulse as it takes it in; then, a beat later, we follow.
-    const toMid=R+FACE*rh*.5;
-    await run(0,1,reduced?0:260,k=>{const e=ease(k);rabbitHost.style.transform=`translateY(${(-e*R*.32).toFixed(1)}px)`});
-    await run(0,1,reduced?0:820,k=>{const e=k*k*(3-2*k),arc=-R*.32*(1-e);
-      rabbitHost.style.transformOrigin='50% 70%';rabbitHost.style.transform=`translateY(${(arc+e*toMid).toFixed(1)}px) rotate(${(e*180).toFixed(1)}deg) scale(${(1-.92*e*e).toFixed(3)})`;
-      rabbitHost.style.opacity=(1-ease(clamp((k-.75)/.25))).toFixed(3)});
+    // 08A.3: the rabbit goes first, plainly: a little hop up off the rim, and straight down into
+    // the hole, the hole's edge closing over it. The hole gives a small pulse as it takes it in;
+    // then, a beat later, we follow.
+    await run(0,1,reduced?0:260,k=>rabbitSink(-ease(k)*R*.3,r0));
+    await run(0,1,reduced?0:700,k=>{const e=k*k*(3-2*k);rabbitSink(-R*.3*(1-e)+e*all,r0+(R-r0)*ease(clamp(k*3)))});
     clickAt=performance.now();await new Promise(r=>setTimeout(r,reduced?0:380));
-  }else
-  await run(0,1,reduced?0:800,k=>{const e=ease(k);rabbitHost.style.transform=`translateY(${(e*(R*.2+FACE*rh)).toFixed(1)}px) scale(${(1-.82*e).toFixed(3)})`;rabbitHost.style.opacity=(1-ease(clamp((k-.6)/.4))).toFixed(3)});
+  }else await run(0,1,reduced?0:750,k=>{const e=ease(k);rabbitSink(e*all,r0+(R-r0)*ease(clamp(k*3)))});
+  await fade;
   await run(0,1,reduced?0:900,k=>{const sc=Math.pow(42,k*k*k);setCam(sc,(1-sc)*hx,(1-sc)*hy)});
-  await (lightRoom||burrow).open(()=>{holdStill(false);rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin=''});
+  await (lightRoom||burrow).open(()=>{holdStill(false);rabbitBack();fadeText(1,0)});
 }
 
-// ---------- 08b: through a tunnel of light, to Projects ----------
-// A click on the hole: the camera goes into it, and the dark turns to light: rings of light go by,
-// the window is all light, and it clears on Projects.
+// ---------- 08b: through the hole to the sections ----------
+// A click on the hole: the text fades, the camera goes into the hole until all is black, and a
+// circle of light opens on a page of the sections, as buttons. A button: that page goes, and we
+// are on the page at that section.
+const sections=V8==='b'?$('#sections'):null;
 async function lightTunnel(){
-  const t=document.createElement('div');t.className='light-tunnel';t.style.setProperty('--cx',hx+'px');t.style.setProperty('--cy',hy+'px');
-  for(let i=0;i<7;i++){const r=document.createElement('i');r.style.animationDelay=(i*.11)+'s';t.append(r)}document.body.append(t);
-  holdStill(true);
-  const zoom=run(0,1,reduced?0:900,k=>{const sc=Math.pow(30,k*k*k);setCam(sc,(1-sc)*hx,(1-sc)*hy)});
-  await new Promise(r=>setTimeout(r,reduced?0:250));t.classList.add('on');await zoom;
-  await new Promise(r=>setTimeout(r,reduced?0:650));t.classList.add('light');
-  await new Promise(r=>setTimeout(r,reduced?0:450));holdStill(false);
-  const pr=document.getElementById('projects');scrollTo({top:pr.offsetTop-Math.round(ih*.08),behavior:'instant'});
-  t.classList.add('out');await new Promise(r=>setTimeout(r,reduced?0:900));t.remove();
+  holdStill(true);await fadeText(0,reduced?0:380);
+  // Into the hole where it is now: it may have gone back, smaller and higher; the camera goes in
+  // until even the small disc covers the window.
+  const [g,up]=receded(),cx=hx,cy=hy+up,big=Math.max(42,Math.hypot(iw,ih)/(R*g)*1.15);
+  await run(0,1,reduced?0:900,k=>{const sc=Math.pow(big,k*k*k);setCam(sc,(1-sc)*cx,(1-sc)*cy)});
+  sections.hidden=false;document.documentElement.classList.add('in-sections');holdStill(false);fadeText(1,0);
+  await iris(95,0,1,reduced?0:850,reduced);sections.querySelector('[data-go]')?.focus({preventScroll:true});
+}
+if(sections){
+  const leave=async go=>{if(go==='team'){await sectionsOut();openTeam();return}
+    const at=go==='exit'?null:document.getElementById(go);if(at)scrollTo({top:at.offsetTop-Math.round(ih*.06),behavior:'instant'});await sectionsOut()};
+  const sectionsOut=()=>sections.animate([{opacity:1},{opacity:0}],{duration:reduced?1:450,easing:'ease'}).finished.then(()=>{sections.hidden=true;document.documentElement.classList.remove('in-sections')});
+  sections.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();leave(a.dataset.go)});
+  addEventListener('keydown',e=>{if(!sections.hidden&&e.key==='Escape'){e.preventDefault();leave('exit')}});
 }
 
 // ---------- The camera ----------
