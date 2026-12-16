@@ -3,6 +3,7 @@ import {MARK_SVG} from '../mark.js';
 import {mountDoorVideo} from './door-video.js';
 import {mountBeyond} from './beyond-rooms.js';
 import {mountBurrow} from './burrow-light.js';
+import {mountLightRoom} from './light-room.js';
 // Studies 08 (after the notes of 16 Dec), on the machinery of 07.3 (hole-logo.js, kept as it was).
 // body data-v8:
 //   a  the client's line (hole-8a.html). It opens on the logo, which becomes the rabbit going round
@@ -43,7 +44,11 @@ let iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=150,size=34,angle=0,omega=0,vel=0,l
 // ---------- The rabbit: the mark's head, with a white inside ----------
 rabbitHost.innerHTML=MARK_SVG;
 const svg=rabbitHost.querySelector('svg'),bun=svg.querySelector('.mk-bun');bun.removeAttribute('clip-path');
-const hb=svg.querySelector('.mk-hole').getBBox(),bb=bun.getBBox();
+// The logo's hole and head, in the mark's units. Safari gives a zero box for an element that
+// is not displayed (hole.css hides the hole inside the rabbit), so the measured box is the
+// fallback when the browser gives none: without it the logo's hole was nothing on iOS.
+const box=(el,[x,y,w,h])=>{const b=el.getBBox();return b.width>0&&b.height>0?b:{x,y,width:w,height:h}};
+const hb=box(svg.querySelector('.mk-hole'),[881.8,1324.1,932.2,190.7]),bb=box(bun,[946,263.8,803.7,1008.7]);
 logoHole.setAttribute('viewBox',`${hb.x} ${hb.y} ${hb.width} ${hb.height}`);
 Object.entries({cx:hb.x+hb.width/2,cy:hb.y+hb.height/2,rx:hb.width/2-3,ry:hb.height/2-3}).forEach(([k,v])=>$('#logo-hole-back').setAttribute(k,v));$('#logo-hole-path').setAttribute('d',svg.querySelector('#tc-holeshape').getAttribute('d'));
 svg.setAttribute('viewBox',`${bb.x} ${bb.y} ${bb.width} ${bb.height}`);
@@ -499,6 +504,9 @@ function heroLetters(mode){
 // A click on the hole: the clock stops, the rabbit goes down into the hole (towards its middle,
 // smaller as it goes), the camera follows it in until the hole is the whole window; then the
 // eyes open on the room (burrow-light.js). Leaving it, they close, and open again on the page.
+// 08A.4: out the other side into a light room (light-room.js) instead of the dark one.
+const lightRoom=V8==='a'&&$('#lightroom')?mountLightRoom($('#lightroom'),{reduced,holeBox:[hb.x,hb.y,hb.width,hb.height],onPick:go=>{
+  const at=go==='exit'?null:document.getElementById(go);if(at)scrollTo({top:at.offsetTop,behavior:'instant'})}}):null;
 const burrow=V8==='a'&&$('#burrow')?mountBurrow($('#burrow'),{reduced,rabbits:body.dataset.rabbits?{bbox:[bb.x,bb.y,bb.width,bb.height]}:null,onPick:go=>{
   const at=go==='exit'?null:document.getElementById(go);if(at)scrollTo({top:at.offsetTop,behavior:'instant'})}}):null;
 async function rabbitIn(){
@@ -516,7 +524,7 @@ async function rabbitIn(){
   }else
   await run(0,1,reduced?0:800,k=>{const e=ease(k);rabbitHost.style.transform=`translateY(${(e*(R*.2+FACE*rh)).toFixed(1)}px) scale(${(1-.82*e).toFixed(3)})`;rabbitHost.style.opacity=(1-ease(clamp((k-.6)/.4))).toFixed(3)});
   await run(0,1,reduced?0:900,k=>{const sc=Math.pow(42,k*k*k);setCam(sc,(1-sc)*hx,(1-sc)*hy)});
-  await burrow.open(()=>{holdStill(false);rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin=''});
+  await (lightRoom||burrow).open(()=>{holdStill(false);rabbitHost.style.transform='';rabbitHost.style.opacity='';rabbitHost.style.transformOrigin=''});
 }
 
 // ---------- 08b: through a tunnel of light, to Projects ----------

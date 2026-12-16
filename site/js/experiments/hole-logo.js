@@ -46,7 +46,11 @@ let iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=150,size=34,angle=0,omega=0,vel=0,l
 // ---------- The rabbit: the mark's head, with a white inside ----------
 rabbitHost.innerHTML=MARK_SVG;
 const svg=rabbitHost.querySelector('svg'),bun=svg.querySelector('.mk-bun');bun.removeAttribute('clip-path');
-const hb=svg.querySelector('.mk-hole').getBBox(),bb=bun.getBBox();
+// The logo's hole and head, in the mark's units. Safari gives a zero box for an element that
+// is not displayed (hole.css hides the hole inside the rabbit), so the measured box is the
+// fallback when the browser gives none: without it the logo's hole was nothing on iOS.
+const box=(el,[x,y,w,h])=>{const b=el.getBBox();return b.width>0&&b.height>0?b:{x,y,width:w,height:h}};
+const hb=box(svg.querySelector('.mk-hole'),[881.8,1324.1,932.2,190.7]),bb=box(bun,[946,263.8,803.7,1008.7]);
 logoHole.setAttribute('viewBox',`${hb.x} ${hb.y} ${hb.width} ${hb.height}`);
 Object.entries({cx:hb.x+hb.width/2,cy:hb.y+hb.height/2,rx:hb.width/2-3,ry:hb.height/2-3}).forEach(([k,v])=>$('#logo-hole-back').setAttribute(k,v));$('#logo-hole-path').setAttribute('d',svg.querySelector('#tc-holeshape').getAttribute('d'));
 svg.setAttribute('viewBox',`${bb.x} ${bb.y} ${bb.width} ${bb.height}`);

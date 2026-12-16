@@ -22,7 +22,8 @@ function addRabbits(room,[bx,by,bw,bh]){
     // Not on top of another rabbit either.
     if(placed.some(([pa,pb])=>Math.hypot((a-pa)*.8,b-pb)<7.5))continue;placed.push([a,b]);
     const h=70+rnd()*110,tilt=(rnd()*2-1)*14,svg=document.createElementNS(NS,'svg');
-    svg.setAttribute('viewBox',`${bx} ${by} ${bw} ${bh}`);svg.setAttribute('class','bun');svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox',`${bx} ${by} ${bw} ${bh}`);svg.setAttribute('class',Math.abs(a*.42)<15&&Math.abs(b*2.3)<26?'bun near-col':'bun');// near-col: on a phone it would sit on the column of links
+    svg.setAttribute('aria-hidden','true');
     const use=document.createElementNS(NS,'use');use.setAttribute('href','#tc-bun');svg.append(use);
     svg.style.cssText=`--a:${a.toFixed(1)}deg;--b:${b.toFixed(1)}deg;--t:${tilt.toFixed(1)}deg;height:${h.toFixed(0)}px;width:${(h*bw/bh).toFixed(0)}px`;
     room.prepend(svg);made++}

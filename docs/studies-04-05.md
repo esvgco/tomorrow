@@ -469,3 +469,15 @@ the torch shows them. **08A.3** (`hole-8a-dive.html`, also `data-dive="jump"`): 
 the way in the rabbit plainly goes first: a hop up off the rim, a turn head first, down into the
 middle of the hole, smaller and gone; the hole pulses as it takes it, and a beat later the camera
 follows.
+
+**08A.4** (`hole-8a-light.html`, `data-room="light"`, `js/experiments/light-room.js`): the hole is a
+way through. After the rabbit and the camera have gone in, a circle of light opens in the middle of
+the black onto a light room: About, Projects, Contact, Back, each over a hole of its own (the logo's
+oval, `<use>` of the page's logo hole). A link: the camera goes into its oval until all is black,
+and a circle of light opens onto the page at that section. The black is only passed through.
+
+**Fixes for all 08A (and 07.3)**: on iOS the logo's own hole on the first screen was missing —
+Safari gives a zero bounding box for an element that is not displayed, and hole.css hides the hole
+inside the rabbit; the measured box is now the fallback. On a phone the links of the dark room stand
+in one column, one above the other, only a little turned; rabbits that would sit on that column are
+left out on a phone.
