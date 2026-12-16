@@ -481,3 +481,10 @@ Safari gives a zero bounding box for an element that is not displayed, and hole.
 inside the rabbit; the measured box is now the fallback. On a phone the links of the dark room stand
 in one column, one above the other, only a little turned; rabbits that would sit on that column are
 left out on a phone.
+
+**08B, second pass.** As the hole goes back behind the text it also goes up, so that, small, it sits
+just under the header instead of far below it. The rabbit's paths to the projects are gone (to be
+thought out again). In 08B.3 the two words that got away stay at the margins for the rest of the
+page, and as each screen comes they are rewritten, as if decoded letter by letter through random
+letters, into that screen's pair: ideas / building., curious / human, small / big., people / worlds,
+today / tomorrow.

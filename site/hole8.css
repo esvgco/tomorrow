@@ -69,7 +69,6 @@ html.in-burrow{overflow:hidden}
 .rabbit-paths .route.taken{stroke-dasharray:none}
 .rabbit-paths .mini path{fill:#000}
 .v8b main .hole-table li{pointer-events:auto}
-.v8b .hole-table{margin-top:118px}
 /* A phone: the room is narrow; the links closer together across, further apart up and down. */
 /* A phone: the links in one column, one above the other, each only a little turned. */
 @media(max-width:650px){
@@ -98,3 +97,6 @@ html.in-burrow{overflow:hidden}
 .lr-iris{position:fixed;inset:0;background:#000;pointer-events:none}
 html.in-lightroom{overflow:hidden}
 @media(max-width:650px){.lr-links{grid-template-columns:1fr;gap:26px}.lr-links a{font-size:34px;gap:12px}.lr-hole{width:120px}}
+
+/* 08B.3: the two words that got away, at the margins, rewritten for each screen. */
+.hero-letters .runaway{position:absolute;left:auto;transform:translateY(-50%);white-space:nowrap;opacity:0;transition:opacity .3s}

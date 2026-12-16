@@ -13,7 +13,7 @@ import {mountLightRoom} from './light-room.js';
 //   b  the PR team's line (hole-8b-*.html). Text set left; as the page scrolls the rabbit and the
 //      hole sink behind the text and get smaller, as if going away. The hole acts on the first line
 //      (data-hero: fall, emerge, escape). A click on the hole goes through a tunnel of light to
-//      Projects. A countdown to tomorrow in the header; the rabbit's paths to the projects.
+//      Projects. A countdown to tomorrow in the header.
 // What is the same in both: the rabbit is the logo's, unchanged; the motion is simple and
 // symmetric; text moves only once it has been read; everything is on the page without the hole.
 const $=s=>document.querySelector(s),body=document.body;
@@ -83,12 +83,15 @@ function layout(){
 }
 
 // ---------- The hole: the logo's, an ellipse, the disc ----------
+// 08b: as the hole goes back it also goes up, so that, small, it is not left far below the top:
+// [its scale, how far its middle has moved up]. The rabbit's ears end just under the header.
+function receded(){const e=ease(recede),g=1-.58*e,cyT=(iw<650?56:68)+g*(R+FACE*rh);return [g,(cyT-hy)*e]}
 function hole(p,now){
   const f1=ease(clamp(p/A)),f2=ease(clamp((p-A)/(B-A)));
   const W0=hb.width*sc,H0=hb.height*sc,w=W0+(2*R-W0)*f2,h=H0+(2*R-H0)*f2,cy=yLogo+(hy-yLogo)*f2;
   // The click: the disc gives a small pulse as it closes (the rabbit does not move).
   // The whole logo, larger and lower at first, settling into place over the first stage.
-  const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;const g=1-.58*ease(recede),back=g<1?`translate(${(hx*(1-g)).toFixed(2)}px,${(hy*(1-g)).toFixed(2)}px) scale(${g.toFixed(4)}) `:'';
+  const L=1+(L0-1)*(1-f1),t=`translate(${hx*(1-L)}px,${mid*(1-L)+lift*(1-f1)}px) scale(${L})`;const [g,up]=receded(),back=g<1?`translate(${(hx*(1-g)).toFixed(2)}px,${(hy*(1-g)+up).toFixed(2)}px) scale(${g.toFixed(4)}) `:'';
   const tt=cam+(lookOff?`translateY(${lookOff}px) `:'')+back+t;stage.style.transform=tt;top.style.transform=tt;
   const k=clamp((now-clickAt)/320),tick=k<1?Math.sin(Math.PI*k)*(1-k):0;
   const s=1+.035*tick;
@@ -465,8 +468,21 @@ function heroLetters(mode){
   const layer=document.createElement('div');layer.className='hero-letters';layer.setAttribute('aria-hidden','true');document.body.append(layer);
   let L=[],box={w:0,h:0};
   const RUN=mode==='escape'?['ideas','building.']:[];
+  // Escape: once they have got away the two words stay at the margins for the rest of the page,
+  // and as each screen comes they are rewritten, as if decoded, into that screen's pair.
+  const PAIRS={beginning:RUN,about:['curious','human'],possibility:['small','big.'],projects:['people','worlds'],contact:['today','tomorrow.']};
+  const labels=mode==='escape'?[0,1].map(i=>{const t=document.createElement('span');t.className='runaway '+(i?'right':'left');layer.append(t);return {el:t,text:RUN[i],shown:'',from:0,t0:0}}):[];
+  let pairKey='beginning';
+  const G=()=>Math.max(24,iw*.05);
+  const GLYPHS='abcdefghijklmnopqrstuvwxyz';
+  function rewrite(now){for(const lb of labels){if(lb.shown===lb.text&&!lb.busy)continue;
+      // Letter by letter from the left, each going through a few random letters first.
+      const k=(now-lb.t0)/700,n=lb.text.length;let out='';
+      for(let i=0;i<n;i++){const at=i/n*.6;out+=k>=at+.25?lb.text[i]:k>=at?(lb.text[i]==='.'?'.':GLYPHS[Math.floor((now/45+i*7)%26)]):(lb.old[i]??'')}
+      if(k>=.85+.25){out=lb.text;lb.busy=false}lb.el.textContent=out;lb.shown=out}}
   function lay(){
-    layer.textContent='';L=[];const cs=getComputedStyle(sentence);layer.style.font=cs.font;layer.style.letterSpacing=cs.letterSpacing;
+    for(const c of [...layer.children])if(!c.classList.contains('runaway'))c.remove();L=[];const cs=getComputedStyle(sentence);layer.style.font=cs.font;layer.style.letterSpacing=cs.letterSpacing;
+    for(const lb of labels){lb.el.style.fontSize=(parseFloat(cs.fontSize)*.78).toFixed(1)+'px'}
     const probe=sentence.cloneNode(false);probe.removeAttribute('id');probe.style.cssText='opacity:0;pointer-events:none;top:0;left:50%;transform:translate(-50%,0)';
     sentence.after(probe);const words=sentence.textContent.trim().split(/\s+/);
     words.forEach((w,wi)=>{const ws=document.createElement('span');ws.style.whiteSpace='nowrap';for(const ch of w){const s=document.createElement('span');s.textContent=ch;ws.append(s)}probe.append(ws);if(wi<words.length-1)probe.append(' ')});
@@ -478,7 +494,14 @@ function heroLetters(mode){
   }
   function draw(){
     const s0=heroStart(),s1=heroEnd(),y=sy(),q=clamp((y-s0)/(s1-s0)),ty=heroY(mode==='emerge')+lookOff,hold=y>=s0;
-    const past=y>s1+ih*.9;layer.style.visibility=past?'hidden':'';if(past)return;
+    // The runaways: once all of them have got away they are the labels at the margins.
+    const settled=labels.length&&hold&&q>=.95;
+    for(const lb of labels){const left=lb.el.classList.contains('left');lb.el.style.opacity=settled?'1':'0';
+      lb.el.style.top=(hy+R*(left?-.1:.7)).toFixed(1)+'px';lb.el.style[left?'left':'right']=G().toFixed(1)+'px'}
+    if(settled){let key='beginning';for(const id of ['about','possibility','projects','contact']){const sct=document.getElementById(id);if(sct&&sct.getBoundingClientRect().top<ih*.55)key=id}
+      if(key!==pairKey){pairKey=key;const now=performance.now();labels.forEach((lb,i)=>{lb.old=lb.shown||lb.text;lb.text=PAIRS[key][i];lb.t0=now;lb.busy=true})}
+      rewrite(performance.now());if(!labels[0].shown){labels.forEach(lb=>{lb.el.textContent=lb.text;lb.shown=lb.text})}}
+    const past=y>s1+ih*.9;for(const l of L)l.el.style.visibility=past||(settled&&l.run)?'hidden':'';if(past)return;
     for(const l of L){
       const fx=hx+l.x,fy=ty+l.y;let x=fx,yy=fy,sc=1,o=1;
       // Each letter's own moment: in reading order, over the middle of the hold.
@@ -489,8 +512,8 @@ function heroLetters(mode){
       }else if(mode==='escape'&&l.run&&hold){
         // Getting away: drawn a little toward the hole, then out in an arc to the side, where it stays.
         // The first runaway goes to the left margin, the second to the right, each a word whole.
-        const pull=ease(clamp(f*2.2))*.25,away=ease(clamp((f-.35)/.65)),side=l.side,m=Math.max(28,iw*.06)+l.ww*.4,cxw=side<0?m:iw-m,tx=cxw+(l.x-l.wx)*.8,tyy=hy+R*(side<0?-.1:.7);
-        const px=fx+(hx-fx)*pull,py=fy+(hy-fy)*pull;x=px+(tx-px)*away;yy=py+(tyy-py)*away-Math.sin(Math.PI*away)*R*1.3;sc=1-.25*away;
+        const pull=ease(clamp(f*2.2))*.25,away=ease(clamp((f-.35)/.65)),side=l.side,m=G()+l.ww*.39,cxw=side<0?m:iw-m,tx=cxw+(l.x-l.wx)*.78,tyy=hy+R*(side<0?-.1:.7);
+        const px=fx+(hx-fx)*pull,py=fy+(hy-fy)*pull;x=px+(tx-px)*away;yy=py+(tyy-py)*away-Math.sin(Math.PI*away)*R*1.3;sc=1-.22*away;
       }else if(hold){
         // Into the hole, straight, as into depth: smaller as it goes down.
         x=fx+(hx-fx)*e;yy=fy+(hy-fy)*e;sc=Math.pow(1-e,1.6);o=1-ease(clamp((f-.75)/.25))}
@@ -540,27 +563,6 @@ async function lightTunnel(){
   await new Promise(r=>setTimeout(r,reduced?0:450));holdStill(false);
   const pr=document.getElementById('projects');scrollTo({top:pr.offsetTop-Math.round(ih*.08),behavior:'instant'});
   t.classList.add('out');await new Promise(r=>setTimeout(r,reduced?0:900));t.remove();
-}
-
-// ---------- 08b: the rabbit's paths to the projects ----------
-// Over the table of projects a small rabbit, the logo's head (no hole), and from it a dotted path
-// to each project; the path of the one under the pointer is drawn whole.
-function rabbitPaths(){
-  const sec=$('#projects'),table=sec?.querySelector('.hole-table');if(!table)return;
-  sec.querySelector('.rabbit-paths')?.remove();
-  const sr=sec.getBoundingClientRect(),tr=table.getBoundingClientRect(),rows=[...table.children];
-  const NSV='http://www.w3.org/2000/svg',el=document.createElementNS(NSV,'svg');el.setAttribute('class','rabbit-paths');el.setAttribute('aria-hidden','true');
-  Object.assign(el.style,{width:sr.width+'px',height:sr.height+'px'});
-  // The rabbit over the numbers' column; each path goes down from it to a project's number.
-  const H=Math.min(52,innerWidth*.12),k=H/bb.height,rx=tr.left-sr.left+14,ry=tr.top-sr.top-H-26;
-  const head=document.createElementNS(NSV,'g');head.setAttribute('class','mini');head.setAttribute('transform',`translate(${rx-bb.width*k/2},${ry}) scale(${k}) translate(${-bb.x},${-bb.y})`);
-  for(const pth of svg.querySelectorAll('#tc-bun path'))head.append(pth.cloneNode());el.append(head);
-  const from=[rx,ry+H+4];
-  rows.forEach((li,i)=>{const t=(li.querySelector('span')||li).getBoundingClientRect(),to=[t.left-sr.left-12,t.top-sr.top+t.height/2];
-    const d=`M${from[0]},${from[1]} C${from[0]-18-i*6},${from[1]+(to[1]-from[1])*.45} ${to[0]-22},${to[1]-14} ${to[0]},${to[1]}`;
-    const path=document.createElementNS(NSV,'path');path.setAttribute('class','route');path.setAttribute('d',d);el.append(path);
-    li.addEventListener('pointerenter',()=>path.classList.add('taken'));li.addEventListener('pointerleave',()=>path.classList.remove('taken'))});
-  sec.prepend(el);
 }
 
 // ---------- The camera ----------
@@ -616,8 +618,7 @@ layout();
 if(!reduced){text=V8==='a'?heroRing():V8==='b'?heroLetters(HERO||'fall'):FLOW==='around'?null:holeText();if(text){body.classList.add('js-text');text.layout()}
   if(FLOW==='around')body.classList.add('js-text');
   content=FLOW==='over'?null:FLOW==='shatter'?contentShatter():FLOW==='ring'?contentShatter(true):contentHole();if(content){body.classList.add('gl-content');content.layout()}}
-addEventListener('resize',()=>{layout();content?.layout();text?.layout();if(V8==='b')rabbitPaths()});
-if(V8==='b')rabbitPaths();
+addEventListener('resize',()=>{layout();content?.layout();text?.layout()});
 const glCanvases=[$('#hole-gl'),$('#content-gl')].filter(Boolean);
 if(DOOR){if('scrollRestoration' in history)history.scrollRestoration='manual';scrollTo(0,TOP())}
 // Behind the door, and down the hole: the black rooms (beyond-rooms.js), where the page has them.
@@ -646,7 +647,7 @@ function frame(now){
       aboveEl.classList.toggle('shown',off>0);aboveEl.classList.toggle('drawable',off>=TOP()-2);body.classList.toggle('looking-up',off>0)}}
   const p=clamp(sy()/range()),past=p>=B;
   if(discHit){const on=past&&!lookOff&&!teamOpen&&!falling;if(on!==discHit.classList.contains('on'))discHit.classList.toggle('on',on);
-    const gR=R*(1-.58*ease(recede)),st=`${hx-gR}px,${hy-gR}px,${2*gR}px`;if(discHit.dataset.at!==st){discHit.dataset.at=st;Object.assign(discHit.style,{left:hx-gR+'px',top:hy-gR+'px',width:2*gR+'px',height:2*gR+'px'})}}
+    const [gg,gu]=receded(),gR=R*gg,cyH=hy+gu,st=`${hx-gR}px,${cyH-gR}px,${2*gR}px`;if(discHit.dataset.at!==st){discHit.dataset.at=st;Object.assign(discHit.style,{left:hx-gR+'px',top:cyH-gR+'px',width:2*gR+'px',height:2*gR+'px'})}}
   if(past&&!wasPast&&!reduced)clickAt=now;wasPast=past;
   body.classList.toggle('past-logo',p>.02);
   if(V8==='b')recede=clamp((sy()-heroEnd())/(ih*.6));
