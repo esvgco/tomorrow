@@ -429,3 +429,34 @@ circumference at 0.46 of their size, then spread evenly over its whole circle, s
 symmetric). As a piece rises past the line it goes round the hole the short way to its place,
 turning to lie along the ring. When the foot of the screen has risen well past the line, all its
 rings close in on the hole together and fade.
+
+## 08 — after the notes of 16 Dec (`/hole-8a.html`, `/hole-8b-*.html`)
+
+Two lines, one per set of notes, on the machinery of 07.3 (`js/experiments/hole8.js`, a copy of
+hole-logo.js; styles `hole8.css` over hole-logo.css). What both keep from the shared notes: the
+rabbit is the logo's, unchanged; motion is simple and symmetric; text moves only once it has been
+read; everything is reachable on the page and from the menu without the hole; the hole leads on.
+
+**08A, the client's line** (`hole-8a.html`, body `data-v8="a"`). Text blocks where 7e has them, sizes
+and faces from 07 (`/hole`: ABC Areal, 104px headings, 19px mono text; 46/16px on a phone). The logo
+becomes the rabbit on the disc, which then goes round like the hand of a clock: a step of 6° each
+second. The first line rises, holds under the disc, wraps softly round it into a ring (the bent mesh
+of 07) and fades; after it no text is touched. A click (or tap) on the hole: the clock stops, the
+rabbit goes down into the hole, the camera follows it in, and the eyes open on a dark room
+(`js/experiments/burrow-light.js`): four links on the inside of a sphere (about, projects, contact,
+exit), all but invisible, shown dark on warm light under a torch that follows the pointer or the
+finger and starts on "about". The room turns a little toward the torch. A link blinks the eyes shut
+and opens them again on the page at that section. No rubbing out, no walking forward by scroll.
+Research: of the two directions, the rabbit going in and the camera following it to see through its
+eyes is built; the room full of rabbits is left for the next round.
+
+**08B, the PR team's line** (`hole-8b-fall.html`, `-emerge.html`, `-escape.html`; `data-v8="b"`,
+`data-hero`). Text set left as in 07.3d, the gaps between sections closed. As soon as the first line
+has gone, the rabbit and the hole sink behind the text and get smaller (to 42%), as if going away.
+The first line holds under the hole, then: *fall* — letter by letter in reading order each falls
+straight into the hole, smaller as it goes down; *emerge* — the letters come up out of the hole to
+their places and the line goes on up with the page; *escape* — as fall, but "ideas" and "building."
+jump clear and stay at the left and right margins. A click on the hole goes through a tunnel of light
+(rings of warm light going by, then all light) to Projects. Header: a countdown to tomorrow (local
+midnight). Projects: a small rabbit (the logo's head, no hole) with a dotted path to each project's
+number; the one under the pointer is drawn whole.
