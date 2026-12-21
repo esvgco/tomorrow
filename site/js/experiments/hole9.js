@@ -26,10 +26,16 @@ const CONTACTS=['Have an idea you can’t stop thinking about? A technology with
   'Ever thought, “wouldn’t it be useful if…” and never found the people to build it? We’re always looking for ideas worth pursuing and the people who see them.',
   'Some of the best opportunities start as a passing thought. If you’ve noticed one, or you’re the kind of person who builds them, reach out.'];
 const heroN=clamp(+Q.get('hero')||1,1,3),contactN=clamp(+Q.get('contact')||1,1,3);
+// The type (?font=, or the page's data-font): areal (Areal, Areal Mono: as 07), pressura-mono (GT
+// Pressura Mono for the headings, Areal Mono for the text: as 07.3 and 08B), pressura (GT Pressura
+// for the headings, GT Pressura Mono for the text). The Pressura files are Grilli Type's trials.
+const FONTS={areal:'Areal','pressura-mono':'Pressura Mono',pressura:'Pressura'};
+const FONT=FONTS[Q.get('font')]?Q.get('font'):FONTS[body.dataset.font]?body.dataset.font:'areal';body.dataset.font=FONT;
 $('#hole-sentence').textContent=HEROES[heroN-1];$('#contact-text').textContent=CONTACTS[contactN-1];
 // The switch for the options, bottom left: the page again with the other option.
 {const o=$('#options');if(o){const link=(k,n,cur)=>{const u=new URL(location.href);u.searchParams.set(k,n);return `<a href="${u.pathname.split('/').pop()}${u.search}"${n===cur?' aria-current="true"':''}>${n}</a>`};
-  o.innerHTML=`<span>Hero ${[1,2,3].map(n=>link('hero',n,heroN)).join('')}</span><span>Contact ${[1,2,3].map(n=>link('contact',n,contactN)).join('')}</span>`+(o.dataset.alt?`<span><a href="${o.dataset.alt}${location.search}">${o.dataset.altLabel}</a></span>`:'')}}
+  const named=(k,v,label,cur)=>{const u=new URL(location.href);u.searchParams.set(k,v);return `<a href="${u.pathname.split('/').pop()}${u.search}"${v===cur?' aria-current="true"':''}>${label}</a>`};
+  o.innerHTML=`<span>Hero ${[1,2,3].map(n=>link('hero',n,heroN)).join('')}</span><span>Contact ${[1,2,3].map(n=>link('contact',n,contactN)).join('')}</span><span>Type ${Object.entries(FONTS).map(([v,l])=>named('font',v,l,FONT)).join('')}</span>`+(o.dataset.alt?`<span><a href="${o.dataset.alt}${location.search}">${o.dataset.altLabel}</a></span>`:'')}}
 
 let iw=innerWidth,ih=innerHeight,hx=0,hy=0,R=80,size=28,angle=0,omega=0,vel=0,lastY=scrollY,last=performance.now(),clickAt=-1e9,wasPast=false,recede=0;
 const sy=()=>Math.max(0,scrollY);
@@ -223,7 +229,8 @@ if(burrow){discHit=document.createElement('button');discHit.className='disc-hit'
     await burrow.open(()=>{holdStill(false);rabbitBack();fadeText(1,0)});falling=false})}
 
 // ---------- The frame ----------
-await Promise.race([Promise.all([document.fonts.load(`400 16px "ABC Areal Mono"`),document.fonts.load(`400 26px "ABC Areal"`)]),new Promise(r=>setTimeout(r,2500))]);
+await Promise.race([Promise.all([document.fonts.load(`400 16px "ABC Areal Mono"`),document.fonts.load(`400 26px "ABC Areal"`),
+  ...(FONT==='areal'?[]:[document.fonts.load(`300 26px "TC Pressura Mono"`),document.fonts.load(`300 26px "TC Pressura"`),document.fonts.load(`400 16px "TC Pressura Mono"`)])]),new Promise(r=>setTimeout(r,2500))]);
 layout();body.classList.add('js-text');measureStop();
 addEventListener('resize',()=>{layout();measureStop()});
 function frame(now){

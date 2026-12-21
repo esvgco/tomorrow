@@ -522,3 +522,4 @@ After the call of 19 Dec: the third text option, new copy (v2), the hole ideas o
 - Option 09.2: the hole shrinks into the full stop of "today." over the last half window of scroll
   (rabbit sinks first; anchor = zero-height mark on the baseline); click on the hole → rabbit slides
   in, text fades, camera into the hole, burrow (torch, rabbits) with one link "back".
+- 09 type switch (`?font=areal|pressura-mono|pressura`, page `data-font`); 09.3 `hole-9-pressura.html` = Pressura Mono headings + Areal Mono text (as 08B). `pressura` = GT Pressura headings + GT Pressura Mono text. Trial files.

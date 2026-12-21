@@ -55,3 +55,11 @@
   .v9 .hole-header .header-links{gap:12px}
   .v9-options{gap:10px;bottom:10px}
 }
+
+/* The type, switchable (hole9.js, data-font). Pressura: Grilli Type's trial files. */
+@font-face{font-family:'TC Pressura';src:url('assets/fonts/pressura/GT-Pressura-VF-Trial.woff2') format('woff2');font-weight:300 900;font-style:normal;font-display:block}
+.hole-page.hole-logo.v9[data-font="pressura-mono"]{--sans:'TC Pressura Mono',Courier,monospace;--mono:'ABC Areal Mono',Courier,monospace}
+.hole-page.hole-logo.v9[data-font="pressura"]{--sans:'TC Pressura',Arial,sans-serif;--mono:'TC Pressura Mono',Courier,monospace}
+.v9:not([data-font="areal"]) .v9-screen h2,.v9:not([data-font="areal"]) .side-page h2,.v9:not([data-font="areal"]) .hole-sentence,.v9:not([data-font="areal"]) .v9-close,.v9:not([data-font="areal"]) .side-list h3{font-weight:300}
+.v9[data-font="pressura"] .v9-copy,.v9[data-font="pressura"] .side-list p{font-size:17px}
+.v9-options span a+a{margin-left:0}
