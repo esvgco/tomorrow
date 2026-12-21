@@ -58,9 +58,9 @@ export function mountBurrow(el,{reduced=false,onPick=()=>{},rabbits=null,light=f
     b.animate([{transform:`translateY(${o0*100}%)`},{transform:`translateY(${o1*100}%)`}],opt).finished])}
   async function openRoom(cb){done=cb;open=true;el.hidden=false;document.documentElement.classList.add('in-burrow');
     // The torch starts on "about".
-    const first=dim.querySelector('[data-go="about"]').getBoundingClientRect();x=tx=first.left+first.width/2;y=ty=first.top+first.height/2;aim=[0,0];tilt=[0,0];
+    const first=(dim.querySelector('[data-go="about"]')||dim.querySelector('[data-go]')).getBoundingClientRect();x=tx=first.left+first.width/2;y=ty=first.top+first.height/2;aim=[0,0];tilt=[0,0];
     cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
-    done?.();await eyes([0,1],900);el.querySelector('[data-go="about"]').focus({preventScroll:true})}
+    done?.();await eyes([0,1],900);(el.querySelector('[data-go="about"]')||el.querySelector('[data-go]')).focus({preventScroll:true})}
   async function close(go){if(!open)return;await eyes([1,0],380);open=false;cancelAnimationFrame(raf);el.hidden=true;document.documentElement.classList.remove('in-burrow');
     onPick(go);// Waking up: the page, eyes opening again on it.
     const wake=document.createElement('div');wake.className='burrow-lids wake';wake.innerHTML='<i></i><i></i>';document.body.append(wake);

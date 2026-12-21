@@ -499,3 +499,26 @@ today / tomorrow.
 - 08B.3: the runaway words sit on the line of the hole's middle and follow it as it recedes; desktop at the margins, phone right beside the hole (size fitted to the longest pair word).
 - 08A.4: text over the hole is grey instead of inverted white: a disc over the text (`.hole-dim`, `data-dim`), turning with the rabbit, `mix-blend-mode:darken` with #8a8a8a, the rabbit's fill cut out of it by mask (circle minus rabbit-fill.png).
 - All 08 pages: Kasey Kirkham removed from Our Team (two bios now).
+
+## 09 (21 Dec): one front page on the v2 copy
+
+After the call of 19 Dec: the third text option, new copy (v2), the hole ideas only as an option.
+`hole9.js` + `hole9.css` (08 untouched). Pages: `hole-9.html` (header with time), `hole-9-plain.html`
+(`data-header="plain"` — not `data-clock`: shared.js writes the time into every `[data-clock]`),
+`hole-9-hole.html` (`data-stop`, `data-egg`). `?hero=1|2|3`, `?contact=1|2|3`; a switch at the bottom left.
+
+- Structure: first screen → About (short intro) → 01 What Becomes Possible → closing line + contact.
+  In the Making moved to Works.
+- Type: Areal (sans) for headings and the first line, Areal Mono for text, sizes from 07 (/hole).
+  Note: 07.3x and 08B headings are GT Pressura Mono (trial), via hole-logo.css `--sans`; 08A and 09 are Areal.
+- Mechanics, all scroll-driven (reversible, no holds): the first line melts into the hole letter by
+  letter as it scrolls past; the first two words of the About heading come out of the hole into
+  reserved gaps; `h2.sort` headings arrive scrambled within each word (punctuation fixed) and sort
+  word by word between 74% and 38% of the window; at the page end everything is forced complete.
+- Hole: logo → disc in the first 30% of a window; then recedes (smaller, up) as in 08B; rabbit turns
+  like a record (07), no ticking; not clickable.
+- Panels: About Us (team bios, Kasey removed) up-right, Works (three projects) down-left, camera flight
+  1.5s as Our Team; hash #about-us / #works.
+- Option 09.2: the hole shrinks into the full stop of "today." over the last half window of scroll
+  (rabbit sinks first; anchor = zero-height mark on the baseline); click on the hole → rabbit slides
+  in, text fades, camera into the hole, burrow (torch, rabbits) with one link "back".
