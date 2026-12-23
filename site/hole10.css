@@ -1,8 +1,15 @@
 /* 10: the front page (hole10.js). Nothing here is tied to the scroll. */
 @font-face{font-family:Areal;src:url(assets/fonts/areal/ABCAreal-latin.woff2) format('woff2');font-weight:400 700;font-display:swap}
+/* The type, switchable (hole10.js, ?font=). Pressura: Grilli Type's trial files, fetched only when chosen;
+   basic Latin only, their é has no accent (it falls to Areal). */
+@font-face{font-family:'Pressura Mono';src:url(assets/fonts/pressura/GT-Pressura-Mono-VF-Trial.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+20-7E,U+2010-2027}
+@font-face{font-family:Pressura;src:url(assets/fonts/pressura/GT-Pressura-VF-Trial.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+20-7E,U+2010-2027}
+[data-font=pressura-mono]{--sans:'Pressura Mono',Courier,monospace;--light:300}
+[data-font=pressura]{--sans:Pressura,Arial,sans-serif;--mono:'Pressura Mono',Areal,monospace;--light:300}
+.line,h2,.close,.side h3{font-family:var(--sans,Areal,Arial,sans-serif);font-weight:var(--light,400)!important}
 :root{--ink:#080808;--gutter:clamp(22px,4vw,68px);--bar:112px;--r:26px;--big:calc(min(6.5vw,8.5svh)*1.95)}
 *{box-sizing:border-box;margin:0}
-html{background:#fff;color:var(--ink);font:400 19px/1.5 Areal,Arial,sans-serif;font-variation-settings:'MONO' 100;scrollbar-width:none;-webkit-text-size-adjust:100%}
+html{background:#fff;color:var(--ink);font:400 19px/1.5 var(--mono,Areal,Arial,sans-serif);font-variation-settings:'MONO' 100;scrollbar-width:none;-webkit-text-size-adjust:100%}
 html::-webkit-scrollbar{display:none}
 a{color:inherit;text-decoration:none}
 button{font:inherit;font-variation-settings:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -29,7 +36,7 @@ nav{display:flex;gap:26px}
 .spin{left:0;top:0;width:0;height:0}
 [data-mark=logo] .disc{transform:translateY(-26.65%) scale(.6238,.1276)}
 .top #mark{top:calc(var(--bar)/2);font-size:var(--r)}
-[data-mark=small] .logo-hole,[data-mark=stop] .logo-hole{opacity:0}
+[data-mark=small] .logo-hole,[data-mark=empty] .logo-hole,[data-mark=stop] .logo-hole{opacity:0}
 [data-mark=stop] #mark{visibility:hidden}
 
 /* The first screen: long enough for the line to leave before the next heading comes near the logo. */
@@ -38,8 +45,9 @@ nav{display:flex;gap:26px}
 .phrases{display:grid}
 .phrases span{grid-area:1/1;opacity:0;transition:opacity .45s}
 .phrases .on{opacity:1;transition:opacity .6s .4s}
-.switch{position:absolute;left:var(--gutter);top:calc(100svh - 40px);font-size:11px;color:#767676}
-.switch a{margin-left:6px}
+.switch{position:absolute;left:var(--gutter);top:calc(100svh - 34px);line-height:16px;font-size:11px;color:#767676}
+.switch a,.switch button{margin-left:6px}
+.type{position:fixed;z-index:7;top:auto;bottom:12px;left:auto;right:calc(var(--gutter) - 8px);padding:6px 8px;background:#fff}
 .switch [aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 /* Text: left; type and sizes from 07 (/hole). */
@@ -55,7 +63,7 @@ main .last{padding-top:26vh;padding-bottom:26vh}
 .nb{white-space:nowrap}
 #dot{display:inline-block;position:relative;z-index:5;width:.14em;height:.14em;margin:0 .06em}
 #dot b{position:absolute;inset:-150%;border-radius:50%;background:#000;transform:scale(.25)} /* drawn large, so it stays sharp in flight */
-[data-mark=small] #dot,[data-mark=logo] #dot{visibility:hidden}
+[data-mark=small] #dot,[data-mark=empty] #dot,[data-mark=logo] #dot{visibility:hidden}
 
 /* About Us and Works: pages of their own, off to the sides. */
 .side{position:fixed;inset:0;z-index:6;background:#fff}
@@ -76,6 +84,8 @@ main .last{padding-top:26vh;padding-bottom:26vh}
   html{font-size:16px}
   header{font-size:11px}
   nav{gap:12px}
+  .switch{top:calc(100svh - 62px)}
+  .type{top:auto;left:calc(var(--gutter) - 8px);right:auto}
   .side li{grid-template-columns:1fr}
   .side li>p{font-size:15px}
 }

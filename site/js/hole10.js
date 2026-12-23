@@ -10,8 +10,28 @@ const play = (el, frames, duration, opt) => el.animate(frames, {duration: reduce
 const hero = new URLSearchParams(location.search).get('hero') === 'static' ? 'static' : 'rotating';
 for (const el of document.querySelectorAll('[data-hero]')) el.hidden = el.dataset.hero !== hero;
 for (const a of document.querySelectorAll('.switch a')) if (a.textContent === hero) a.setAttribute('aria-current', 'true');
+
+// ---------- The type: ?font=areal|pressura-mono|pressura, changed in place ----------
+const types = [...document.querySelectorAll('.type button')];
+let font = new URLSearchParams(location.search).get('font');
+if (!types.some(b => b.value === font)) font = 'areal';
+// Kept in the address (also after Back) and in the links to the other first line.
+function keepFont() {
+  const u = new URL(location.href);
+  if (font === 'areal') u.searchParams.delete('font'); else u.searchParams.set('font', font);
+  if (u.href !== location.href) history.replaceState(history.state, '', u);
+  for (const a of document.querySelectorAll('.switch a')) { u.searchParams.set('hero', a.textContent); a.href = u.search; }
+}
+function setFont(f) {
+  root.dataset.font = font = f;
+  for (const b of types) b.toggleAttribute('aria-current', b.value === f);
+  keepFont();
+}
+for (const b of types) b.addEventListener('click', () => setFont(b.value));
+setFont(font);
+
 const line = $(`[data-hero=${hero}]`);
-let lineGone = false, atStop = false, open = null;
+let lineGone = false, nearStop = false, atStop = false, open = null;
 if (hero === 'rotating' && !reduced) {
   const phrases = [...document.querySelectorAll('.phrases span')];
   let i = 0;
@@ -26,8 +46,9 @@ if (hero === 'rotating' && !reduced) {
 const mark = $('#mark'), spin = $('.spin'), rabbit = $('.rabbit'), dot = $('#dot b');
 let state = 'logo', moving = false, ready = false, turning = null;
 const locked = () => root.classList.contains('locked');
-// One step at a time: between the logo and the full stop it always passes through the header.
-const next = () => { const want = atStop ? 'stop' : lineGone ? 'small' : 'logo'; return want !== state && want !== 'small' && state !== 'small' ? 'small' : want; };
+// One step at a time along this line. empty: still in the header, the rabbit already in the hole.
+const steps = ['logo', 'small', 'empty', 'stop'];
+const next = () => { const i = steps.indexOf(state), w = atStop ? 3 : nearStop ? 2 : lineGone ? 1 : 0; return steps[i + Math.sign(w - i)]; };
 // The disc's middle and radius: of the mark where it stands, and of the full stop.
 const place = top => { root.classList.toggle('top', top); const r = mark.getBoundingClientRect(); return {x: r.left, y: r.top, r: parseFloat(getComputedStyle(mark).fontSize)}; };
 const stop = () => { const r = dot.parentNode.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2}; };
@@ -57,19 +78,33 @@ const dive = (a, b) => new Promise(done => {
     i < 1 ? requestAnimationFrame(step) : done();
   });
 });
+// The hole flies between the header, which stays put, and the full stop, which scrolls with the
+// page: worked out per frame, so that neither end slips if the reader is still scrolling.
+const fly = back => new Promise(done => {
+  const a = place(true), b = stop(), y0 = scrollY; // the dot is drawn four times its size
+  let t0;
+  const step = now => {
+    const i = Math.min(1, (now - (t0 ??= now)) / 600), e = i < .5 ? 4 * i ** 3 : 1 - (2 - 2 * i) ** 3 / 2, k = back ? e : 1 - e;
+    dot.style.transform = `translate(${k * (a.x - b.x)}px,${k * (a.y - b.y + scrollY - y0)}px) scale(${(b.r + k * (a.r - b.r)) / b.r / 4})`;
+    if (i < 1) return requestAnimationFrame(step);
+    done();
+  };
+  step(performance.now());
+});
 async function move(to) {
-  const was = state;
-  if (to === 'stop') await dive(0, 1);
+  const was = state, flies = ready && !reduced;
+  if (to === 'empty' && was === 'small') await dive(0, 1);
+  if (to === 'small' && was === 'empty') await dive(1, 0);
+  if (was === 'stop') { // the full stop goes back up, or, if it is out of sight, the hole opens in the header
+    const y = stop().y, seen = y > 0 && y < innerHeight;
+    if (flies && seen) await fly(true);
+    root.dataset.mark = to; dot.removeAttribute('style'); place(true);
+    if (flies && !seen) await play(mark, [{transform: 'scale(0)'}, {transform: 'none'}], 400);
+  }
   state = root.dataset.mark = to;
-  turn(to === 'small');
-  if (to === 'stop') {
-    const b = stop(), big = {...b, r: b.r * 4}; // the dot is drawn four times its size
-    if (ready) await play(dot, [at(place(true), big), {transform: 'scale(.25)'}], 600);
-  } else if (was === 'stop') {
-    const here = place(true), b = stop();
-    if (ready) await play(mark, [b.y > 0 && b.y < innerHeight ? at(b, here) : {transform: 'scale(0)'}, {transform: 'none'}], 600);
-    await dive(1, 0);
-  } else { // between the logo and the header it is drawn at the larger size all the way
+  turn(to === 'small' || to === 'empty');
+  if (to === 'stop') { place(true); if (flies) await fly(); dot.removeAttribute('style'); }
+  if (was === 'logo' || to === 'logo') { // here it is drawn at the larger size all the way
     const small = place(true), large = place(false), there = at(small, large), rest = {transform: 'none'};
     if (ready) await play(mark, to === 'small' ? [rest, there] : [there, rest], 600);
     root.classList.toggle('top', to === 'small');
@@ -81,11 +116,12 @@ async function settle() {
   while (state !== next() && !locked()) await move(next());
   moving = false; ready = true;
 }
-// The line has gone once it is under the header; the last line's end is reached a quarter up the
-// window. While a side page is open the page itself is out of the way and is not read.
+// The line has gone once it is under the header; the rabbit goes in as the last
+// heading arrives, the hole follows once the end of that heading is in the window. While a side page is open the page itself is out of the way and is not read.
 const watch = (el, rootMargin, read) => new IntersectionObserver(([e]) => { if (locked()) return; read(e); settle(); }, {rootMargin}).observe(el);
 watch(line, `-${$('#header').offsetHeight}px 0px 100% 0px`, e => { lineGone = !e.isIntersecting && e.boundingClientRect.top < innerHeight / 2; });
-watch(dot.parentNode, '0px 0px -25% 0px', e => { atStop = e.isIntersecting || e.boundingClientRect.top < 0; });
+watch($('.last h2'), '0px 0px -8% 0px', e => { nearStop = e.isIntersecting || e.boundingClientRect.top < 0; });
+watch(dot.parentNode, '0px 0px -4% 0px', e => { atStop = e.isIntersecting || e.boundingClientRect.top < 0; });
 
 // ---------- About Us and Works: off to the sides of the page ----------
 // The camera goes there along a diagonal, drawing back a little on the way (as in 09), and back.
@@ -120,7 +156,7 @@ async function sync() {
       root.classList.add('away'); open.querySelector('.return').focus({preventScroll: true});
     }
   }
-  busy = false; opened = true; settle();
+  busy = false; opened = true; keepFont(); settle();
 }
 for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', e => { e.preventDefault(); history.pushState({side: 1}, '', a.hash); sync(); });
 const leave = () => { if (!open || busy) return; if (history.state?.side) history.back(); else { history.replaceState(null, '', location.pathname + location.search); sync(); } };

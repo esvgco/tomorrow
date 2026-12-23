@@ -539,3 +539,10 @@ Client notes: smooth scroll and a clean page first; no text animation. Base 09.1
 - Assets: a Latin subset of the Areal web font (99 KB), the rabbit's white at half size.
 - Scroll at 4x CPU slowdown, Chromium, 1440x900: frame median 16.7 ms, max 17 (09.1: 33.3, max 67);
   script 13 ms/s (61); JS+CSS 13 KB in 2 files (87 KB). Not checked on real devices or in Safari.
+
+After the team's notes (same day):
+- The type switch is back: `?font=areal|pressura-mono|pressura`, changed in place, fixed at the foot of
+  the window. Pressura is Grilli Type's trial, fetched only when chosen; its é is blank, so é comes from Areal.
+- The ending starts earlier, in two steps (`logo → small → empty → stop`): the rabbit goes in as the last
+  heading arrives, the hole flies once the end of that heading is in the window (was a quarter up it).
+  The flight is worked out per frame for its 0.6s, so it holds if the reader is still scrolling.
