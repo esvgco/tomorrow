@@ -523,3 +523,19 @@ After the call of 19 Dec: the third text option, new copy (v2), the hole ideas o
   (rabbit sinks first; anchor = zero-height mark on the baseline); click on the hole → rabbit slides
   in, text fades, camera into the hole, burrow (torch, rabbits) with one link "back".
 - 09 type switch (`?font=areal|pressura-mono|pressura`, page `data-font`); 09.3 `hole-9-pressura.html` = Pressura Mono headings + Areal Mono text (as 08B). `pressura` = GT Pressura headings + GT Pressura Mono text. Trial files.
+
+## 10 (23 Dec): the calm one
+
+Client notes: smooth scroll and a clean page first; no text animation. Base 09.1 + the ending of 09.2.
+`hole-10.html` + `hole10.css` + `js/hole10.js`, standalone (no shared.js, no older CSS). `?hero=rotating|static`.
+
+- No scroll handler and no blend modes. Two IntersectionObservers set the wanted state
+  (`logo → small → stop`); each step is one timed animation (0.6s), one at a time, reversible.
+  logo→small starts when the first line is under the header; small→stop when the last line's end
+  is a quarter up the window. The only per-frame JS is the rabbit's dive (0.32s).
+- `data-mark` = shape, `.top` = where it stands. The mark flies at its larger size and the full stop
+  is drawn 4x, so neither is scaled up from a small raster.
+- The first line passes behind the logo. The rabbit does not shrink when it goes in.
+- Assets: a Latin subset of the Areal web font (99 KB), the rabbit's white at half size.
+- Scroll at 4x CPU slowdown, Chromium, 1440x900: frame median 16.7 ms, max 17 (09.1: 33.3, max 67);
+  script 13 ms/s (61); JS+CSS 13 KB in 2 files (87 KB). Not checked on real devices or in Safari.
