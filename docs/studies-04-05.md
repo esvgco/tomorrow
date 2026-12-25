@@ -546,3 +546,9 @@ After the team's notes (same day):
 - The ending starts earlier, in two steps (`logo → small → empty → stop`): the rabbit goes in as the last
   heading arrives, the hole flies once the end of that heading is in the window (was a quarter up it).
   The flight is worked out per frame for its 0.6s, so it holds if the reader is still scrolling.
+
+After the PR team's notes (25 Dec):
+- The last paragraph of About is new ("Too many good ideas…"); the static line is now "Tomorrow depends on
+  what we make today.", the same as the closing one.
+- Third first line, `?hero=word`: only the first word changes, once round, back to "Tomorrow", then stops
+  (2.2s a word). The word has a line of its own, so the rest does not shift with its width.

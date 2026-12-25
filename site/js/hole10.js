@@ -6,10 +6,11 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE = 'cubic-bezier(.5,0,.15,1)';
 const play = (el, frames, duration, opt) => el.animate(frames, {duration: reduced ? 0 : duration, easing: EASE, ...opt}).finished;
 
-// ---------- The first line: one of two (?hero=rotating|static) ----------
-const hero = new URLSearchParams(location.search).get('hero') === 'static' ? 'static' : 'rotating';
+// ---------- The first line: one of three (?hero=rotating|static|word) ----------
+const asked = new URLSearchParams(location.search).get('hero'), hero = ['static', 'word'].includes(asked) ? asked : 'rotating';
+const heroOf = a => new URL(a.href).searchParams.get('hero');
 for (const el of document.querySelectorAll('[data-hero]')) el.hidden = el.dataset.hero !== hero;
-for (const a of document.querySelectorAll('.switch a')) if (a.textContent === hero) a.setAttribute('aria-current', 'true');
+for (const a of document.querySelectorAll('.switch a')) if (heroOf(a) === hero) a.setAttribute('aria-current', 'true');
 
 // ---------- The type: ?font=areal|pressura-mono|pressura, changed in place ----------
 const types = [...document.querySelectorAll('.type button')];
@@ -20,7 +21,7 @@ function keepFont() {
   const u = new URL(location.href);
   if (font === 'areal') u.searchParams.delete('font'); else u.searchParams.set('font', font);
   if (u.href !== location.href) history.replaceState(history.state, '', u);
-  for (const a of document.querySelectorAll('.switch a')) { u.searchParams.set('hero', a.textContent); a.href = u.search; }
+  for (const a of document.querySelectorAll('.switch a')) { u.searchParams.set('hero', heroOf(a)); a.href = u.search; }
 }
 function setFont(f) {
   root.dataset.font = font = f;
@@ -32,14 +33,15 @@ setFont(font);
 
 const line = $(`[data-hero=${hero}]`);
 let lineGone = false, nearStop = false, atStop = false, open = null;
-if (hero === 'rotating' && !reduced) {
-  const phrases = [...document.querySelectorAll('.phrases span')];
+const phrases = [...line.querySelectorAll('.phrases span')], once = 'once' in line.dataset;
+if (phrases.length && !reduced) {
   let i = 0;
-  setInterval(() => {
+  const timer = setInterval(() => {
     if (lineGone || document.hidden || open) return;
     phrases[i].classList.remove('on');
     phrases[i = (i + 1) % phrases.length].classList.add('on');
-  }, 3000);
+    if (once && i === 0) clearInterval(timer); // back on the first word: it stays
+  }, once ? 2200 : 3000);
 }
 
 // ---------- The mark: logo → small, turning, in the header → the last full stop ----------
